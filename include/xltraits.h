@@ -23,6 +23,7 @@ namespace xll {
 	template<class R>
 	concept is_mref_t = std::same_as<R, XLMREF> || std::same_as<R, XLMREF12>;
 
+	// Primary Excel data types.
 	template<class X>
 	concept is_xloper_t = std::same_as<X, XLOPER> || std::same_as<X, XLOPER12>;
 	template<class X>
@@ -52,7 +53,7 @@ namespace xll {
 	// Remove xlbit flags from type.
 	constexpr WORD xlbitFree = xlbitXLFree | xlbitDLLFree;
 	template<is_xloper_t X>
-	constexpr xloper_traits<X>::xltype_t xltype(const X& x) noexcept
+	constexpr xloper_traits<X>::xltype_t xltype(const X& x)
 	{
 		return x.xltype & ~(xlbitFree);
 	}
@@ -68,15 +69,19 @@ namespace xll {
 	constexpr bool isScalar(const X& x)
 	{
 		// xltypeBigData is xltypeStr | xltypeInt, but is not a scalar type.
-		return type(x) == xltypeBigData ? false : type(x) & xltypeScalar;
+		return xltype(x) == xltypeBigData ? false : xltype(x) & xltypeScalar;
 	}
+#ifdef _DEBUG
+	static_assert(isScalar(XLOPER{ .xltype = xltypeNum }), "isScalar failed for XLOPER");
+	static_assert(!isScalar(XLOPER12{ .xltype = xltypeBigData }), "isScalar failed for XLOPER");
+#endif // _DEBUG
 
 	// `return XLFree(x);` in thread-safe functions if x owned by Excel
 	// Freed by Excel when no longer needed.
 	template<is_xloper_t X>
 	constexpr X* XLFree(X& x)
 	{
-		if (type(x) == xltypeMulti) {
+		if (xltype(x) == xltypeMulti) {
 			x.xltype |= xlbitXLFree;
 			// TODO: does this work for xltypeBigData?
 		}
@@ -89,7 +94,7 @@ namespace xll {
 	template<is_xloper_t X>
 	constexpr X* DLLFree(X& x)
 	{
-		if (type(x) == xltypeMulti) {
+		if (xltype(x) == xltypeMulti) {
 			x.xltype |= xlbitDLLFree;
 		}
 
@@ -107,7 +112,7 @@ namespace xll {
 	template<is_xloper_t X>
 	constexpr size_t rows(const X& x)
 	{
-		switch (type(x)) {
+		switch (xltype(x)) {
 		case xltypeMissing: case xltypeNil:
 			return 0;
 		case xltypeRef:
@@ -123,7 +128,7 @@ namespace xll {
 	template<is_xloper_t X>
 	constexpr size_t columns(const X& x)
 	{
-		switch (type(x)) {
+		switch (xltype(x)) {
 		case xltypeMissing: case xltypeNil:
 			return 0;
 		// case xltypeRef: return 1;
@@ -145,7 +150,7 @@ namespace xll {
 	template<is_xloper_t X>
 	constexpr const X* begin(const X& x)
 	{
-		switch (type(x)) {
+		switch (xltype(x)) {
 		case xltypeMulti:
 			return x.val.multi.lparray;
 		default:
@@ -155,7 +160,7 @@ namespace xll {
 	template<is_xloper_t X>
 	constexpr const X* end(const X& x)
 	{
-		switch (type(x)) {
+		switch (xltype(x)) {
 		case xltypeMulti:
 			return begin(x) + size(x);
 		default:
@@ -178,10 +183,10 @@ namespace xll {
 	template<is_xloper_t X>
 	constexpr bool equal(const X& lhs, const X& rhs)
 	{
-		if (type(lhs) != type(rhs)) {
+		if (xltype(lhs) != xltype(rhs)) {
 			return false;
 		}
-		switch (type(lhs)) {
+		switch (xltype(lhs)) {
 		case xltypeNum:
 			return lhs.val.num == rhs.val.num;
 		case xltypeStr:
@@ -216,10 +221,10 @@ namespace xll {
 	template<is_xloper_t X>
 	constexpr std::partial_ordering compare(const X& lhs, const X& rhs)
 	{
-		if (type(lhs) != type(rhs)) {
-			return type(lhs) <=> type(rhs);
+		if (xltype(lhs) != xltype(rhs)) {
+			return xltype(lhs) <=> xltype(rhs);
 		}
-		switch (type(lhs)) {
+		switch (xltype(lhs)) {
 		case xltypeNum:
 			return lhs.val.num <=> rhs.val.num;
 		case xltypeStr:
@@ -263,7 +268,7 @@ namespace xll {
 		return NumX<XLOPER12>(num);
 	}
 #ifdef _DEBUG
-	static_assert(type(Num()) == xltypeNum, "Num() failed");
+	static_assert(xltype(Num()) == xltypeNum, "Num() failed");
 	static_assert(compare(Num4(0), Num4(0)) == 0, "Num4() failed");
 	static_assert(compare(Num(0), Num(0)) == 0, "Num() failed");
 	static_assert(compare(Num(0), Num(1)) < 0, "Num() failed");
@@ -288,8 +293,8 @@ namespace xll {
 		return BoolX<XLOPER12>(xbool);
 	}
 #ifdef _DEBUG
-	static_assert(type(Bool4(true)) == xltypeBool, "Bool4() failed");
-	static_assert(type(Bool(true)) == xltypeBool, "Bool() failed");
+	static_assert(xltype(Bool4(true)) == xltypeBool, "Bool4() failed");
+	static_assert(xltype(Bool(true)) == xltypeBool, "Bool() failed");
 	static_assert(compare(Bool4(true), Bool4(true)) == 0, "Bool4() failed");
 	static_assert(compare(Bool(true), Bool(true)) == 0, "Bool() failed");
 	static_assert(compare(Bool4(false), Bool4(true)) < 0, "Bool4() failed");
