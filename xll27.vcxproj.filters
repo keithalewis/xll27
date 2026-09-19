@@ -27,7 +27,7 @@
     <ClInclude Include="include\XLCALL.H">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\num.h">
+    <ClInclude Include="include\xlscalar.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\str.h">
@@ -36,10 +36,10 @@
     <ClInclude Include="include\xltraits.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\ref.h">
+    <ClInclude Include="include\xloper.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\xloper.h">
+    <ClInclude Include="include\xlref.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
