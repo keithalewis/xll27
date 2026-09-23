@@ -43,7 +43,7 @@ namespace xll {
 		using row_t = decltype(X::val.array.rows);
 		using column_t = decltype(X::val.array.columns);
 		using ref_t = decltype(X::val.sref);
-		using mref_t = decltype(*X::val.mref.lpmref);
+		using mref_t = decltype(X::val.mref.lpmref[0]);
 	};
 
 	// Remove xlbit flags from type.

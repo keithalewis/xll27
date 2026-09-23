@@ -15,9 +15,9 @@ copying data. Here is the code for calling the Cholesky decompostion from
 
 One reason for the unpopularity of the
 [Excel C SDK](https://learn.microsoft.com/en-us/office/client-developer/excel/developing-excel-xlls)
-is that it is also a C API that is non-trivial to call.
+is that it is also a C API that is non-trivial to call. The `xll27` library rectifies this.
 
-Here is how to call the Cholesky decomposition using the xll library
+Here is how use it to call the Cholesky decomposition:
 ```
 AddIn xai_potrf(
 	FunctionX(XLL_FP, "xll_potrf", "POTRF")
