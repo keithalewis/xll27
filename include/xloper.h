@@ -81,7 +81,17 @@ namespace xll {
 		return xltype(x) == xltypeMulti ? x.val.array + size(x) : &x + 1;
 	}
 
-	
+	template<is_xloper_t X>
+	constexpr xloper_traits<X>::ref_t& sref(const X& x)
+	{
+		return x.val.sref;
+	}
+	template<is_xloper_t X>
+	constexpr xloper_traits<X>::mref_t& mref(const X& x)
+	{
+		return *(x.val.ref.mref->lpmref);
+	}
+
 	template<is_xloper_t X>
 	constexpr bool equal(const X& lhs, const X& rhs)
 	{
@@ -99,10 +109,10 @@ namespace xll {
 			return lhs.val.xbool == rhs.val.xbool;
 		case xltypeRef:
 			return lhs.val.mref.idSheet == rhs.val.mref.idSheet
-				and lhs.val.mref.count == rhs.val.mref.count
+				and size(*lpmref->count == rhs.val.mref.lpmref->count
 				and std::equal(
-					lhs.val.mref->lpmref, lhs.val.mref->array + lhs.val.mref->count,
-					rhs.val.mref->lpmref, rhs.val.mref->array + rhs.val.mref->count);
+					lhs.val.mref.lpmref->reftbl, lhs.val.mref->array + lhs.val.mref->count,
+					rhs.val.mref.lpmref, rhs.val.mref->array + rhs.val.mref->count);
 		case xltypeErr:
 			return lhs.val.err == rhs.val.err;
 		case xltypeSRef:
@@ -156,7 +166,7 @@ namespace xll {
 
 constexpr auto operator==(const XLOPER& lhs, const XLOPER& rhs)
 {
-	return xll::equal (lhs, rhs);
+	return xll::equal<XLOPER>(lhs, rhs);
 }
 constexpr auto operator==(const XLOPER12& lhs, const XLOPER12& rhs)
 {

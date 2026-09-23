@@ -4,7 +4,7 @@
 
 namespace xll {
 
-	// XLREF/XLREF12
+	// XLREF/XLREF12 TODO: remove templates
 	template<is_ref_t X>
 	constexpr ref_traits<X>::rw_t rows(const X& ref)
 	{
@@ -98,6 +98,32 @@ namespace xll {
 	// XLREF/XLREF12
 	using Ref4 = XLREF;
 	using Ref = XLREF12;
+
+	// XLMREF/XLMREF12
+	constexpr auto size(const XLMREF& mref)
+	{
+		return mref.count;
+	}
+	constexpr auto size(const XLMREF12& mref)
+	{
+		return mref.count;
+	}
+	constexpr XLREF& begin(const XLMREF& mref)
+	{
+		return mref.reftbl[0];
+	}
+	constexpr auto begin(const XLMREF12& mref)
+	{
+		return mref.reftbl;
+	}
+	constexpr auto end(const XLMREF& mref)
+	{
+		return mref.reftbl + mref.count;
+	}
+	constexpr auto end(const XLMREF12& mref)
+	{
+		return mref.reftbl + mref.count;
+	}
 
 }
 
