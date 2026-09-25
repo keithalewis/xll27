@@ -109,7 +109,7 @@ namespace xll {
 			return lhs.val.xbool == rhs.val.xbool;
 		case xltypeRef:
 			return lhs.val.mref.idSheet == rhs.val.mref.idSheet
-				and size(*lpmref->count == rhs.val.mref.lpmref->count
+				//and size(*lpmref->count == rhs.val.mref.lpmref->count
 				and std::equal(
 					lhs.val.mref.lpmref->reftbl, lhs.val.mref->array + lhs.val.mref->count,
 					rhs.val.mref.lpmref, rhs.val.mref->array + rhs.val.mref->count);

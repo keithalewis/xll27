@@ -4,7 +4,7 @@
 #include <compare>
 #include <concepts>
 #include <string_view>
-#include "xloper.h"
+#include "xlscalar.h"
 
 namespace xll {
 
