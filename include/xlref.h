@@ -4,6 +4,21 @@
 
 namespace xll {
 
+	template<is_ref_t X>
+
+	constexpr XLOPER SRef4(XLREF ref)
+	{
+		return { .val{ .sref{ 1, ref } }, .xltype = xltypeSRef };
+	}
+	constexpr XLOPER12 SRef(XLREF12 ref)
+	{
+		return { .val{ .sref{ 1, ref } }, .xltype = xltypeSRef };
+	}
+	constexpr XLREF Ref4(ref_traits<XLREF>::rw_t rwFirst, ref_traits<XLREF>::rw_t rwLast, ref_traits<XLREF>::col_t colFirst, ref_traits<XLREF>::col_t colLast)
+	{
+		return { rwFirst, rwLast, colFirst, colLast };
+	}
+
 	// XLREF/XLREF12 TODO: remove templates
 	template<is_ref_t X>
 	constexpr ref_traits<X>::rw_t rows(const X& ref)
@@ -108,7 +123,7 @@ namespace xll {
 	{
 		return mref.count;
 	}
-	constexpr XLREF& begin(const XLMREF& mref)
+	constexpr const XLREF& begin(const XLMREF& mref)
 	{
 		return mref.reftbl[0];
 	}

@@ -162,6 +162,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="include\fp.h" />
+    <ClInclude Include="include\xlbits.h" />
     <ClInclude Include="include\xlscalar.h" />
     <ClInclude Include="include\xlref.h" />
     <ClInclude Include="include\str.h" />

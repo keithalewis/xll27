@@ -4,23 +4,46 @@
 #include "xloper.h"
 
 namespace xll {
-	
+
+	template<is_xloper_t X>
+	struct NumX : public X {
+		constexpr NumX(double num = std::numeric_limits<double>::quiet_NaN())
+			: X({.val{.num = num}, .xltype = xltypeNum})
+		{ }
+		constexpr operator double& () { return this->val.num; }
+		constexpr operator double () const { return this->val.num; }
+	};
+	using Num4 = NumX<XLOPER>;
+	using Num = NumX<XLOPER12>;
+#ifdef _DEBUG
+	static_assert(xltype(Num4(1)) == xltypeNum, "Num4() failed");
+	static_assert(xltype(Num(1)) == xltypeNum, "Num() failed");
+#endif // _DEBUG
+	/*
 	// Num (xltype = 1) defaults to NaN so that uninitialized XNum is not a valid number.
 	constexpr XLOPER Num4(double num)
 	{
 		return XLOPER{ .val{ .num = num }, .xltype = xltypeNum };
 	}
+	constexpr double Num4(const XLOPER& x)
+	{
+		return x.val.num;
+	}
 	constexpr XLOPER12 Num(double num)
 	{
 		return XLOPER12{ .val{ .num = num }, .xltype = xltypeNum };
 	}
+	constexpr double Num(const XLOPER12& x)
+	{
+		return x.val.num;
+	}	
 #ifdef _DEBUG
-	static_assert(xltype(Num()) == xltypeNum, "Num() failed");
+	static_assert(xltype(Num(1)) == xltypeNum, "Num() failed");
 	static_assert(Num() != Num(), "Default XNum should be NaN");
 	static_assert(Num(1.23).val.num == 1.23, "Num conversion failed");
 	static_assert(Num4(1.23).val.num == 1.23, "Num4 conversion failed");
 #endif // _DEUBG
-	
+	*/
 	// Bool (xltype == 4)
 	constexpr XLOPER Bool4(bool xbool)
 	{

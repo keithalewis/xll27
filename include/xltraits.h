@@ -28,6 +28,7 @@ namespace xll {
 	// Specialize for REF/REF12
 	template<is_ref_t R>
 	struct ref_traits {
+		using ref_t = R;
 		using rw_t = typename decltype(R::rwFirst);
 		using col_t = typename decltype(R::colFirst);
 	};
@@ -35,6 +36,7 @@ namespace xll {
 	// Specialize for XLOPER/XLOPER12
 	template<is_xloper_t X>
 	struct xloper_traits {
+		using xloper_t = X;
 		using xltype_t = typename decltype(X::xltype);
 		using str_t = decltype(X::val.str);
 		using char_t = decltype(*X::val.str);
@@ -46,21 +48,6 @@ namespace xll {
 		using mref_t = decltype(X::val.mref.lpmref[0]);
 	};
 
-	// Remove xlbit flags from type.
-	constexpr WORD xlbitFree = xlbitXLFree | xlbitDLLFree;
-
-	constexpr xloper_traits<XLOPER>::xltype_t xltype(const XLOPER& x)
-	{
-		return x.xltype & ~(xlbitFree);
-	}
-	constexpr xloper_traits<XLOPER12>::xltype_t xltype(const XLOPER12& x)
-	{
-		return x.xltype & ~(xlbitFree);
-	}
-#ifdef _DEBUG
-	static_assert(xltype(XLOPER{ .val { .num = 0 }, .xltype = xltypeNum | xlbitXLFree}) == xltypeNum, "xltype() failed for XLOPER");
-	static_assert(xltype(XLOPER12{ .val{ .num = 0 }, .xltype = xltypeNum | xlbitDLLFree }) == xltypeNum, "xltype() failed for XLOPER12");
-#endif // _DEBUG
 
 	// XLOPER types not using allocation.
 	constexpr int xltypeScalar = xltypeNum | xltypeBool | xltypeErr
@@ -81,44 +68,6 @@ namespace xll {
 	static_assert(!isScalar(XLOPER12{ .val{ .num = 0 }, .xltype = xltypeBigData }), "isScalar failed for XLOPER");
 #endif // _DEBUG
 
-	// `return XLFree(x);` in thread-safe functions if x isowned by Excel
-	// Freed by Excel when no longer needed.
-	constexpr XLOPER* XLFree(XLOPER& x)
-	{
-		if (xltype(x) == xltypeMulti) {
-			x.xltype |= xlbitXLFree;
-			// TODO: does this work for xltypeBigData?
-		}
 
-		return &x;
-	}
-	constexpr XLOPER12* XLFree(XLOPER12& x)
-	{
-		if (xltype(x) == xltypeMulti) {
-			x.xltype |= xlbitXLFree;
-			// TODO: does this work for xltypeBigData?
-		}
-
-		return &x;
-	}
-
-	// `return DLLFree(x);` in thread-safe functions if x is owned by you
-	//  Freed by xlAutoFree/xlAutoFree12 when no longer needed.
-	constexpr XLOPER* DLLFree(XLOPER& x)
-	{
-		if (xltype(x) == xltypeMulti) {
-			x.xltype |= xlbitDLLFree;
-		}
-
-		return &x;
-	}
-	constexpr XLOPER12* DLLFree(XLOPER12& x)
-	{
-		if (xltype(x) == xltypeMulti) {
-			x.xltype |= xlbitDLLFree;
-		}
-
-		return &x;
-	}
 
 } // namespace xll
