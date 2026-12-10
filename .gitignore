@@ -70,3 +70,5 @@ Testing/
 /.vs
 /x64/Debug
 /xll27/x64/Debug
+/x64/Release
+/xll27/x64/Release
