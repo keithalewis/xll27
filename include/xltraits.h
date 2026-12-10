@@ -4,8 +4,8 @@
 #define WINDOWS_LEAN_AND_MEAN                   
 #include <Windows.h>
 #include "XLCALL.H"	
-#include <compare>
 #include <concepts>
+#include <type_traits>
 
 namespace xll {
 
@@ -41,15 +41,33 @@ namespace xll {
 		using str_t = decltype(X::val.str);
 		using char_t = decltype(*X::val.str);
 		using int_t = decltype(X::val.w);
-		using err_t = decltype(X::val.err); // val.err
+		using err_t = decltype(X::val.err);
 		using row_t = decltype(X::val.array.rows);
 		using column_t = decltype(X::val.array.columns);
-		using ref_t = decltype(X::val.sref);
-		using mref_t = decltype(X::val.mref.lpmref[0]);
+		using sref_t = decltype(X::val.sref);
+		using mref_t = decltype(*(X::val.mref.lpmref));
 	};
+#ifdef _DEBUG
+	static_assert(std::is_same<xloper_traits<XLOPER>::mref_t, XLMREF>);
+#endif // _DEBUG
 
+	constexpr WORD xlbitFree = xlbitXLFree | xlbitDLLFree;
 
-	// XLOPER types not using allocation.
+	// Remove xlbit flags from type.
+	constexpr xloper_traits<XLOPER>::xltype_t xltype(const XLOPER& x)
+	{
+		return x.xltype & ~(xlbitFree);
+	}
+	constexpr xloper_traits<XLOPER12>::xltype_t xltype(const XLOPER12& x)
+	{
+		return x.xltype & ~(xlbitFree);
+	}
+#ifdef _DEBUG
+	static_assert(xltype(XLOPER{ .val{.num = 0 }, .xltype = xltypeNum | xlbitXLFree }) == xltypeNum, "xltype() failed for XLOPER");
+	static_assert(xltype(XLOPER12{ .val{.num = 0 }, .xltype = xltypeNum | xlbitDLLFree }) == xltypeNum, "xltype() failed for XLOPER12");
+#endif // _DEBUG
+
+	// Types not involving allocation.
 	constexpr int xltypeScalar = xltypeNum | xltypeBool | xltypeErr
 		| xltypeMissing | xltypeNil | xltypeSRef | xltypeInt;
 
@@ -67,7 +85,5 @@ namespace xll {
 	static_assert(isScalar(XLOPER{ .val{ .num = 0 }, .xltype = xltypeNum }), "isScalar failed for XLOPER");
 	static_assert(!isScalar(XLOPER12{ .val{ .num = 0 }, .xltype = xltypeBigData }), "isScalar failed for XLOPER");
 #endif // _DEBUG
-
-
 
 } // namespace xll
