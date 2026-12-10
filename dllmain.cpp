@@ -3,14 +3,16 @@
 #include <Windows.h>
 #include "include/xll.h"
 
-BOOL APIENTRY DllMain( HMODULE /*hModule*/,
-                       DWORD  ul_reason_for_call,
+BOOL APIENTRY DllMain( HMODULE hModule,
+                       DWORD  dwReason,
                        LPVOID /*lpReserved*/
                      )
 {
-    switch (ul_reason_for_call)
+    switch (dwReason)
     {
     case DLL_PROCESS_ATTACH:
+        xll::hModule = hModule;
+        break;
     case DLL_THREAD_ATTACH:
     case DLL_THREAD_DETACH:
     case DLL_PROCESS_DETACH:
