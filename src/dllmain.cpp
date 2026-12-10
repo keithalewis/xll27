@@ -8,8 +8,7 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD  dwReason, LPVOID)
     switch (dwReason)
     {
     case DLL_PROCESS_ATTACH:
-        hModule = hModule;
-        //::hModule = hModule;
+        xll::hModule = hModule;
         break;
     case DLL_THREAD_ATTACH:
     case DLL_THREAD_DETACH:

@@ -13,9 +13,11 @@ xlAutoOpen(void)
 {
 	XLL_TRACE;
 	try {
+		XLOPERX str(L"abc");
 		// look up add-ins and register
-		XLOPERX<XLOPER12> name;
-		//Excel12(xlGetName, nullptr, 0);
+		XLOPERX name;
+		int ret;
+		ret = Excel12(xlGetName, &name, 0);
 	}
 	catch (const std::exception& ex) {
 		XLL_ERROR(ex.what());
