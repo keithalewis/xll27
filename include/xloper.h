@@ -31,7 +31,7 @@ constexpr const XLMREF12& MRef(const XLOPER12& x)
 }
 
 // Assume XLMREF has one column.
-constexpr xll::xloper_traits<XLOPER>::row_t rows(const XLOPER& x)
+constexpr xll::oper_traits<XLOPER>::row_t rows(const XLOPER& x)
 {
 	switch (xll::xltype(x)) {
 	case xltypeMissing: case xltypeNil:
@@ -46,7 +46,7 @@ constexpr xll::xloper_traits<XLOPER>::row_t rows(const XLOPER& x)
 		return 1;
 	}
 }	
-constexpr xll::xloper_traits<XLOPER12>::row_t rows(const XLOPER12& x)
+constexpr xll::oper_traits<XLOPER12>::row_t rows(const XLOPER12& x)
 {
 	switch (xll::xltype(x)) {
 	case xltypeMissing: case xltypeNil:
@@ -62,7 +62,7 @@ constexpr xll::xloper_traits<XLOPER12>::row_t rows(const XLOPER12& x)
 	}
 }
 
-constexpr xll::xloper_traits<XLOPER>::column_t columns(const XLOPER& x)
+constexpr xll::oper_traits<XLOPER>::column_t columns(const XLOPER& x)
 {
 	switch (xll::xltype(x)) {
 	case xltypeMissing: case xltypeNil:
@@ -76,7 +76,7 @@ constexpr xll::xloper_traits<XLOPER>::column_t columns(const XLOPER& x)
 		return 1;
 	}
 }
-constexpr xll::xloper_traits<XLOPER12>::column_t columns(const XLOPER12& x)
+constexpr xll::oper_traits<XLOPER12>::column_t columns(const XLOPER12& x)
 {
 	switch (xll::xltype(x)) {
 	case xltypeMissing: case xltypeNil:

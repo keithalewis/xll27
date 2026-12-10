@@ -47,7 +47,7 @@ namespace xll {
 #endif // _DEBUG
 */
 	template<is_xloper_t X>
-	constexpr X ErrX(typename xloper_traits<X>::err_t err)
+	constexpr X ErrX(typename oper_traits<X>::err_t err)
 	{
 		return X{ .val { .err = err }, .xltype = xltypeErr };
 	}

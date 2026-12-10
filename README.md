@@ -71,9 +71,13 @@ typedef struct _FP12
     double array[1];        /* Actually, array[rows][columns] */
 } FP12;
 ```
+It is the key to high performance numerical algoithms 
+because it allows passing a pointer an the array of 
+`double`s without copying data. All other Excel addins
+require copying data to and from Excel.
 
+## AddIn
 
-xltraits.h - xlref.h - xloper.h
-           - scalar.h (Num, Bool, Err, SRef)
-           - str.h
-           - oper.h
+The constructor for the `AddIn` class stores the information needed 
+to register a function with Excel.
+

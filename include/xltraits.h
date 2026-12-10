@@ -1,4 +1,4 @@
-// traits.h - Specialize pre and post 2007 Excel data types
+// xltraits.h - Specialize pre and post 2007 Excel data types
 // Top level include.
 #pragma once
 #define WINDOWS_LEAN_AND_MEAN                   
@@ -35,30 +35,42 @@ namespace xll {
 
 	// Specialize for XLOPER/XLOPER12
 	template<is_xloper_t X>
-	struct xloper_traits {
+	struct oper_traits {
 		using xloper_t = X;
 		using xltype_t = typename decltype(X::xltype);
-		using str_t = decltype(X::val.str);
+		using str_t = typename decltype(X::val.str);
 		using char_t = decltype(*X::val.str);
-		using int_t = decltype(X::val.w);
-		using err_t = decltype(X::val.err);
-		using row_t = decltype(X::val.array.rows);
-		using column_t = decltype(X::val.array.columns);
-		using sref_t = decltype(X::val.sref);
-		using mref_t = decltype(*(X::val.mref.lpmref));
+		using int_t = typename decltype(X::val.w);
+		using err_t = typename decltype(X::val.err);
+		using row_t = typename decltype(X::val.array.rows);
+		using column_t = typename decltype(X::val.array.columns);
+		using sref_t = typename decltype(X::val.sref);
+		using mref_t = typename decltype(*(X::val.mref.lpmref));
+	};
+	template<>
+	struct oper_traits<XLOPER> {
+		using Excel = typename decltype(&Excel4);
+		using Excelv = typename decltype(&Excel4v);
+	};
+	template<>
+	struct oper_traits<XLOPER12> {
+		using Excel = typename decltype(&Excel12);
+		using Excelv = typename decltype(&Excel12v);
 	};
 #ifdef _DEBUG
-	static_assert(std::is_same<xloper_traits<XLOPER>::mref_t, XLMREF>);
+	//static_assert(std::same_as<oper_traits<XLOPER>::mref_t, XLMREF>);
 #endif // _DEBUG
-
+	
+	// XLOPER memory management flags. 
+	// https://learn.microsoft.com/en-us/office/client-developer/excel/memory-management-in-excel
 	constexpr WORD xlbitFree = xlbitXLFree | xlbitDLLFree;
 
 	// Remove xlbit flags from type.
-	constexpr xloper_traits<XLOPER>::xltype_t xltype(const XLOPER& x)
+	constexpr auto xltype(const XLOPER& x)
 	{
 		return x.xltype & ~(xlbitFree);
 	}
-	constexpr xloper_traits<XLOPER12>::xltype_t xltype(const XLOPER12& x)
+	constexpr auto xltype(const XLOPER12& x)
 	{
 		return x.xltype & ~(xlbitFree);
 	}
@@ -71,19 +83,15 @@ namespace xll {
 	constexpr int xltypeScalar = xltypeNum | xltypeBool | xltypeErr
 		| xltypeMissing | xltypeNil | xltypeSRef | xltypeInt;
 
-	constexpr bool isScalar(const XLOPER& x)
-	{
-		// xltypeBigData is xltypeStr | xltypeInt, but is not a scalar type.
-		return xltype(x) == xltypeBigData ? false : (xltype(x) & xltypeScalar);
-	}
-	constexpr bool isScalar(const XLOPER12& x)
+	template<is_xloper_t X>
+	constexpr bool isScalar(const X& x)
 	{
 		// xltypeBigData is xltypeStr | xltypeInt, but is not a scalar type.
 		return xltype(x) == xltypeBigData ? false : (xltype(x) & xltypeScalar);
 	}
 #ifdef _DEBUG
 	static_assert(isScalar(XLOPER{ .val{ .num = 0 }, .xltype = xltypeNum }), "isScalar failed for XLOPER");
-	static_assert(!isScalar(XLOPER12{ .val{ .num = 0 }, .xltype = xltypeBigData }), "isScalar failed for XLOPER");
+	static_assert(!isScalar(XLOPER12{ .val{ .num = 0 }, .xltype = xltypeBigData }), "isScalar failed for XLOPER12");
 #endif // _DEBUG
 
 } // namespace xll

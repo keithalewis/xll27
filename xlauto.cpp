@@ -1,10 +1,10 @@
 // xlauto.cpp - Excel add-in xlAutoXXX functions
-#include "windows.h"
-#include "XLCALL.H"
 #include <stdexcept>
+#include "xll.h"
 
 #define XLL_TRACE
-#define XLL_ERROR(msg) MessageBoxA(NULL, msg, "XLL Error", MB_OK | MB_ICONERROR)
+
+using namespace xll;
 
 // https://learn.microsoft.com/en-us/office/client-developer/excel/xlautoopen
 // Called by Excel when the xll is opened.
@@ -13,9 +13,9 @@ xlAutoOpen(void)
 {
 	XLL_TRACE;
 	try {
-		//ensure(Auto<xll::Open>::Call());
-		//ensure(Auto<xll::Register>::Call());
-		//ensure(Auto<xll::OpenAfter>::Call());
+		// look up add-ins and register
+		XLOPERX<XLOPER12> name;
+		//Excel12(xlGetName, nullptr, 0);
 	}
 	catch (const std::exception& ex) {
 		XLL_ERROR(ex.what());
