@@ -127,6 +127,9 @@ namespace xll {
 		return !equal(x, y);
 	}
 
+	//
+	// xltypeNum
+	//
 	constexpr XLOPER12 Num(double num)
 	{
 		return XLOPER12{ .val{ .num = num }, .xltype = xltypeNum };
@@ -139,6 +142,9 @@ namespace xll {
 	}
 	static_assert(Num(Num(1.23)) == 1.23, "Num(XLOPER) failed");
 
+	// 
+	// xltypeStr
+	// 
 	// Allocate a string in Excel memory and return an XLOPER12.
 	inline XLOPER12 Str(const std::basic_string_view<XCHAR> str)
 	{
@@ -170,6 +176,9 @@ namespace xll {
 		return std::wstring_view(x.val.str + 1, x.val.str[0]);
 	}
 
+	// 
+	// xltypeBool
+	//
 	constexpr XLOPER12 Bool(bool xbool)
 	{
 		return XLOPER12({ .val{ .xbool = xbool }, .xltype = xltypeBool });
@@ -180,6 +189,9 @@ namespace xll {
 		return x.val.xbool;
 	}
 
+	//
+	// xltypeErr
+	// 
 	// https://learn.microsoft.com/en-us/office/client-developer/excel/excel-worksheet-and-expression-evaluation#returning-errors
 	// xlerrX, Excel error string, error description
 #define XLL_TYPE_ERR(X)                                                     \
@@ -192,8 +204,7 @@ namespace xll {
 	X(NA,    "#N/A",    "value not available to a formula.")                \
 
 	// ErrNull, ...
-#define XLL_ERR(a, b, c) constexpr XLOPER12 Err##a \
-		= XLOPER12{ .val = {.err = xlerr##a}, .xltype = xltypeErr };
+#define XLL_ERR(a, b, c) constexpr XLOPER12 Err##a { .val = {.err = xlerr##a}, .xltype = xltypeErr };
 	XLL_TYPE_ERR(XLL_ERR)
 #undef XLL_ERR
 #ifdef _DEBUG
@@ -204,61 +215,91 @@ namespace xll {
 #undef XLL_ERR
 #endif // _DEBUG
 
-	// xltypeMulti
+	//
+	// TODO: xltypeMulti
+	//
 
 	constexpr XLOPER12 Missing{ .xltype = xltypeMissing };
 	constexpr XLOPER12 Nil{ .xltype = xltypeNil };
 
-		// Simple RAII for types returned from Excel.
-		struct XLOPERX : public XLOPER12 {
-		constexpr XLOPERX()
+	// Simple RAII for types returned from Excel.
+	struct OPER : public XLOPER12 {
+		constexpr OPER()
 			: XLOPER12{ .xltype = xltypeNil }
 		{}
-		constexpr XLOPERX(const XLOPER12& x)
-			: XLOPER12(x)
-		{}
-		explicit constexpr XLOPERX(double num)
-			: XLOPER12{ .val{ .num = num }, .xltype = xltypeNum }
-		{}
-		explicit constexpr XLOPERX(bool xbool)
-			: XLOPER12{ .val{ .xbool = xbool }, .xltype = xltypeBool }
-		{}
-		constexpr XLOPERX(const std::basic_string_view<XCHAR> str)
+		OPER(const OPER& o)
+			: XLOPER12(o)
 		{
-			std::size_t n = str.length();
-			std::basic_string<XCHAR> s(str);
-
-			// Evaluate "=\"str\"" to get Excel allocated memory.
-			s.insert(0, L"=\"").append(L"\"");
-			s.insert(0, 1, static_cast<XCHAR>(n + 3)); // count
-
-			XLOPER12 xArg = { .val{ .str = s.data() }, .xltype = xltypeStr };
-			int ret = Excel12(xlfEvaluate, this, 1, &xArg);
-			ensure(ret == xlretSuccess);
+			// if (xltype == xltypeStr) ...
 		}
-		constexpr XLOPERX(const XCHAR* str)
-			: XLOPERX(std::basic_string_view(str))
-		{}
-		XLOPERX(const XLOPERX&) = delete;
-		XLOPERX(XLOPERX&& x) noexcept
+		OPER& operator=(const OPER& o)
 		{
-			val = x.val;
-			xltype = x.xltype;
-			x.xltype = xltypeNil;
+			if (this != &o) {
+				//~OPER();
+				val = o.val;
+				xltype = o.xltype;
+			}
+			return *this;
 		}
-		XLOPERX& operator=(const XLOPERX&) = delete;
-		XLOPERX& operator=(XLOPERX&&) = delete;
-		~XLOPERX()
+		constexpr OPER(OPER&& o) noexcept
+		{
+			val = o.val;
+			xltype = o.xltype;
+			o.xltype = xltypeNil;
+		}
+		OPER& operator=(OPER&& o) noexcept
+		{
+			if (this != &o) {
+				//~OPER();
+				val = o.val;
+				xltype = o.xltype;
+				o.xltype = xltypeNil;
+			}
+			return *this;
+		}
+		~OPER()
 		{
 			if (!(xltype & xlbitXLFree)) {
 				int ret;
 				XLOPER12 xRet;
 				ret = Excel12(xlFree, &xRet, 1, this);
+				ret = ret;
+				//ensure(ret == xlretSuccess);
 				// check ret and xRet
 			}
 		}
+
+		// Have Excel free the memory for this XLOPER12.
+		OPER& XLFree()
+		{
+			xltype |= xlbitXLFree;
+			return *this;
+		}
+
+		constexpr OPER(const XLOPER12& x)
+			: XLOPER12{ x }
+		{
+			if (xll::xltype(x) == xltypeStr) {
+				// Copy string to Excel memory.
+				//*this = Str(x);
+			}
+		}
+		explicit constexpr OPER(double num) noexcept
+			: XLOPER12{ .val{ .num = num }, .xltype = xltypeNum }
+		{}
+		/*
+		explicit constexpr OPER(bool xbool) noexcept
+			: XLOPER12{ .val{ .xbool = xbool }, .xltype = xltypeBool }
+		{}
+		*/
+		constexpr OPER(const std::basic_string_view<XCHAR> str)
+			: XLOPER12{ Str(str) }
+		{}
+		constexpr OPER(const std::basic_string_view<CHAR> str)
+			: XLOPER12{ Str(str) }
+		{}
 	};
-	//static_assert(XLOPERX(1.23).xltype == xltypeNum);
+//static_assert(XLOPERX(1.23).xltype == xltypeNum);
 
 
 } // namespace xll
