@@ -145,12 +145,14 @@ namespace xll {
 	// 
 	// xltypeStr
 	// 
+	
 	// Allocate a string in Excel memory and return an XLOPER12.
 	inline XLOPER12 Str(const std::basic_string_view<XCHAR> str)
 	{
 		XLOPER12 xStr;
 
 		std::size_t n = str.length();
+		ensure(n <= 0xFFF && "Excel strings are limited to 32,767 UTF-16 code units.");
 		std::basic_string<XCHAR> s(str);
 		// Evaluate "=\"str\"" to get Excel allocated memory.
 		s.insert(0, L"=\"").append(L"\"");
@@ -203,7 +205,7 @@ namespace xll {
 	X(Num,   "#NUM!",   "invalid number")                                   \
 	X(NA,    "#N/A",    "value not available to a formula.")                \
 
-	// ErrNull, ...
+	// ErrNull, ..., ErrNA are constexpr XLOPER12 values for the Excel error types.
 #define XLL_ERR(a, b, c) constexpr XLOPER12 Err##a { .val = {.err = xlerr##a}, .xltype = xltypeErr };
 	XLL_TYPE_ERR(XLL_ERR)
 #undef XLL_ERR
@@ -228,17 +230,15 @@ namespace xll {
 			: XLOPER12{ .xltype = xltypeNil }
 		{}
 		OPER(const OPER& o)
-			: XLOPER12(o)
-		{
-			// if (xltype == xltypeStr) ...
-		}
+			: XLOPER12(xll::xltype(o) == xltypeStr ? xll::Str(Str(o)) : XLOPER12{o})
+		{}
 		OPER& operator=(const OPER& o)
 		{
-			if (this != &o) {
-				//~OPER();
-				val = o.val;
-				xltype = o.xltype;
+			if (xll::xltype(o) == xltypeStr) {
+				Excel12(xlFree, nullptr, 1, this);
+				*this = xll::Str(Str(o));
 			}
+			// else if xltypeMulti
 			return *this;
 		}
 		constexpr OPER(OPER&& o) noexcept
@@ -250,9 +250,14 @@ namespace xll {
 		OPER& operator=(OPER&& o) noexcept
 		{
 			if (this != &o) {
-				//~OPER();
-				val = o.val;
-				xltype = o.xltype;
+				if (xll::xltype(o) == xltypeStr) {
+					Excel12(xlFree, nullptr, 1, this);
+					*this = xll::Str(Str(o));
+				}
+				else {
+					xltype = o.xltype;
+					val = o.val;
+				}
 				o.xltype = xltypeNil;
 			}
 			return *this;
