@@ -89,7 +89,7 @@ namespace xll {
 		case xltypeNum:
 			return x.val.num == y.val.num;
 		case xltypeStr:
-			return std::wcscmp(x.val.str, y.val.str) == 0;
+			return x.val.str[0] == y.val.str[0] && std::wcsncmp(x.val.str, y.val.str, x.val.str[0] + 1) == 0;
 		case xltypeBool:
 			return x.val.xbool == y.val.xbool;
 			// case xltypeRef
@@ -136,6 +136,12 @@ namespace xll {
 	}
 	static_assert(Num(1.23).xltype == xltypeNum, "Num(doube) failed");
 	constexpr double Num(const XLOPER12& x)
+	{
+		ensure(xltype(x) == xltypeNum);
+		return x.val.num;
+	}
+	// Num(1.23) = 2.34 changes value.
+	constexpr double& Num(XLOPER12& x)
 	{
 		ensure(xltype(x) == xltypeNum);
 		return x.val.num;
@@ -252,7 +258,9 @@ namespace xll {
 			if (this != &o) {
 				if (xll::xltype(o) == xltypeStr) {
 					Excel12(xlFree, nullptr, 1, this);
-					*this = xll::Str(Str(o));
+					XLOPER12 so = xll::Str(Str(o));
+					val = so.val;
+					xltype = so.xltype;
 				}
 				else {
 					xltype = o.xltype;
@@ -264,13 +272,8 @@ namespace xll {
 		}
 		~OPER()
 		{
-			if (!(xltype & xlbitXLFree)) {
-				int ret;
-				XLOPER12 xRet;
-				ret = Excel12(xlFree, &xRet, 1, this);
-				ret = ret;
-				//ensure(ret == xlretSuccess);
-				// check ret and xRet
+			if (xltype == xltypeStr) {
+				Excel12(xlFree, nullptr, 1, this);
 			}
 		}
 
@@ -282,25 +285,25 @@ namespace xll {
 		}
 
 		constexpr OPER(const XLOPER12& x)
-			: XLOPER12{ x }
-		{
-			if (xll::xltype(x) == xltypeStr) {
-				// Copy string to Excel memory.
-				//*this = Str(x);
-			}
-		}
+			: XLOPER12(xll::xltype(x) == xltypeStr ? xll::Str(Str(x)) : XLOPER12{ x })
+		{ }
 		explicit constexpr OPER(double num) noexcept
 			: XLOPER12{ .val{ .num = num }, .xltype = xltypeNum }
 		{}
-		/*
 		explicit constexpr OPER(bool xbool) noexcept
 			: XLOPER12{ .val{ .xbool = xbool }, .xltype = xltypeBool }
 		{}
-		*/
 		constexpr OPER(const std::basic_string_view<XCHAR> str)
 			: XLOPER12{ Str(str) }
 		{}
+		// Disambiguate XCHAR* and bool.
+		constexpr OPER(const XCHAR* str)
+			: XLOPER12{ Str(str) }
+		{}
 		constexpr OPER(const std::basic_string_view<CHAR> str)
+			: XLOPER12{ Str(str) }
+		{}
+		constexpr OPER(const CHAR* str)
 			: XLOPER12{ Str(str) }
 		{}
 	};

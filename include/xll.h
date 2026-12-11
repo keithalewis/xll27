@@ -3,7 +3,7 @@
 #include <array>
 #include <stdexcept>
 #include <string_view>
-#include "xloper.h"
+#include "xlexcel.h"
 
 
 namespace xll {

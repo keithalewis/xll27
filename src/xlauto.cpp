@@ -15,17 +15,29 @@ xlAutoOpen(void)
 	try {
 		XLOPER12 wstr = Str(L"abc");
 		XLOPER12 str = Str("abc");
-		ensure(wstr.val.str[0] == str.val.str[0]);
-		ensure(wstr.val.str[1] == str.val.str[1]);
-		ensure(wstr.val.str[2] == str.val.str[2]);
-		ensure(wstr.val.str[3] == str.val.str[3]);
+		ensure(wstr == str);
 		OPER o1(L"abc");
 		OPER o2(o1);
+		ensure(o1 == o2);
+		o1 = o2;
+		ensure(!(o1 != o2));
 		//OPER o3(std::move(o2));
 		// look up add-ins and register
-		XLOPER12 name;
+		OPER n1(1.23);
+		ensure(n1.val.num == 1.23);
+		ensure(Num(n1) == 1.23);
+		Num(n1) = 4.56;
+		ensure(n1.val.num == 4.56);
+		ensure(Num(n1) == 4.56);
+
+		OPER name;
 		int ret;
 		ret = Excel12(xlGetName, &name, 0);
+		OPER name2 = Excel(xlGetName);
+		ensure(name == name2);
+
+		name2 = Excel(xlfLen, name2);
+		ensure(name2.xltype == xltypeNum);
 	}
 	catch (const std::exception& ex) {
 		XLL_ERROR(ex.what());
