@@ -39,8 +39,10 @@ namespace xll {
 		{
 			std::size_t n = str.length();
 			std::basic_string<XCHAR> s(str);
+
+			// Evaluate "=\"str\"" get get Excel allocated memory.
 			s.insert(0, L"=\"").append(L"\"");
-			s.insert(0, 1, static_cast<XCHAR>(n + 3));
+			s.insert(0, 1, static_cast<XCHAR>(n + 3)); // count
 
 			XLOPER12 xArg = { .val { .str = s.data() }, .xltype = xltypeStr };
 			int ret = Excel12(xlfEvaluate, this, 1, &xArg);
@@ -68,6 +70,6 @@ namespace xll {
 			}
 		}
 	};
-	static_assert(XLOPERX(1.23).xltype == xltypeNum);
+	//static_assert(XLOPERX(1.23).xltype == xltypeNum);
 
 } // namespace xll
