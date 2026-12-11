@@ -13,9 +13,14 @@ xlAutoOpen(void)
 {
 	XLL_TRACE;
 	try {
-		XLOPERX str(L"abc");
+		XLOPER12 wstr = Str(L"abc");
+		XLOPER12 str = Str("abc");
+		ensure(wstr.val.str[0] == str.val.str[0]);
+		ensure(wstr.val.str[1] == str.val.str[1]);
+		ensure(wstr.val.str[2] == str.val.str[2]);
+		ensure(wstr.val.str[3] == str.val.str[3]);
 		// look up add-ins and register
-		XLOPERX name;
+		XLOPER12 name;
 		int ret;
 		ret = Excel12(xlGetName, &name, 0);
 	}

@@ -1,164 +1,264 @@
 // xloper.h - XLOPER/XLOPER12 functions
 #pragma once
-#include "xlref.h"
+#include <compare>
+#include <string>
+#include <string_view>
+#include <vector>
+#include "xltraits.h"
 
-// Put REF in XLOPER
-constexpr XLOPER SRef4(const XLREF& sref)
-{
-	return { .val {.sref{ 1, sref } }, .xltype = xltypeSRef };
-}
-constexpr XLOPER12 SRef(const XLREF12& sref)
-{
-	return { .val {.sref{ 1, sref } }, .xltype = xltypeSRef };
-}
-// Get REF from XLOPER
-constexpr XLREF SRef(const XLOPER& x)
-{
-	return x.val.sref.ref;
-}
-constexpr XLREF12 SRef(const XLOPER12& x)
-{
-	return x.val.sref.ref;
-}
+namespace xll {
 
-constexpr const XLMREF& MRef(const XLOPER& x)
-{
-	return *(x.val.mref.lpmref);
-}
-constexpr const XLMREF12& MRef(const XLOPER12& x)
-{
-	return *(x.val.mref.lpmref);
-}
+	// XLOPER memory management flags. 
+	// https://learn.microsoft.com/en-us/office/client-developer/excel/memory-management-in-excel
+	constexpr WORD xlbitFree = xlbitXLFree | xlbitDLLFree;
 
-// Assume XLMREF has one column.
-constexpr xll::oper_traits<XLOPER>::row_t rows(const XLOPER& x)
-{
-	switch (xll::xltype(x)) {
-	case xltypeMissing: case xltypeNil:
-		return 0;
-	case xltypeMulti:
-		return x.val.array.rows;
-	case xltypeSRef:
-		return rows(SRef(x));
-	case xltypeRef:
-		return MRef(x).count;
-	default:
-		return 1;
+	// Remove xlbit flags from type.
+	constexpr auto xltype(const XLOPER& x)
+	{
+		return x.xltype & ~(xlbitFree);
 	}
-}	
-constexpr xll::oper_traits<XLOPER12>::row_t rows(const XLOPER12& x)
-{
-	switch (xll::xltype(x)) {
-	case xltypeMissing: case xltypeNil:
-		return 0;
-	case xltypeMulti:
-		return x.val.array.rows;
-	case xltypeSRef:
-		return rows(SRef(x));
-	case xltypeRef:
-		return MRef(x).count;
-	default:
-		return 1;
+	constexpr auto xltype(const XLOPER12& x)
+	{
+		return x.xltype & ~(xlbitFree);
 	}
-}
+#ifdef _DEBUG
+	static_assert(xltype(XLOPER{ .val{ .num = 0 }, .xltype = xltypeNum | xlbitXLFree }) == xltypeNum,
+		"xltype() failed for XLOPER");
+	static_assert(xltype(XLOPER12{ .val{ .num = 0 }, .xltype = xltypeNum | xlbitDLLFree }) == xltypeNum,
+		"xltype() failed for XLOPER12");
+#endif // _DEBUG
 
-constexpr xll::oper_traits<XLOPER>::column_t columns(const XLOPER& x)
-{
-	switch (xll::xltype(x)) {
-	case xltypeMissing: case xltypeNil:
-		return 0;
-	case xltypeMulti:
-		return x.val.array.columns;
-	case xltypeSRef:
-		return columns(SRef4(x));
-		// case xltypeRef: return 1;
-	default:
-		return 1;
+	// Types not involving allocation.
+	constexpr int xltypeScalar = xltypeNum | xltypeBool | xltypeErr
+		| xltypeMissing | xltypeNil | xltypeSRef | xltypeInt;
+
+	template<is_xloper_t X>
+	constexpr bool is_scalar(const X& x)
+	{
+		// xltypeBigData is xltypeStr | xltypeInt, but is not a scalar type.
+		return xltype(x) == xltypeBigData ? false : (xltype(x) & xltypeScalar);
 	}
-}
-constexpr xll::oper_traits<XLOPER12>::column_t columns(const XLOPER12& x)
-{
-	switch (xll::xltype(x)) {
-	case xltypeMissing: case xltypeNil:
-		return 0;
-	case xltypeMulti:
-		return x.val.array.columns;
-	case xltypeSRef:
-		return columns(SRef(x));
-		// case xltypeRef: return 1;
-	default:
-		return 1;
+#ifdef _DEBUG
+	static_assert(is_scalar(XLOPER{ .val{ .num = 0 }, .xltype = xltypeNum }), "isScalar failed for XLOPER");
+	static_assert(!is_scalar(XLOPER12{ .val{ .num = 0 }, .xltype = xltypeBigData }), "isScalar failed for XLOPER12");
+#endif // _DEBUG
+
+	// xltypeSRef
+	constexpr RW rows(const XLREF12& ref)
+	{
+		return ref.rwLast - ref.rwFirst + 1;
 	}
-}
-
-constexpr auto size(const XLOPER& x)
-{
-	return rows(x) * columns(x);
-}
-constexpr auto size(const XLOPER12& x)
-{
-	return rows(x) * columns(x);
-}
-
-// STL friendly begin/end for XLOPER
-template<xll::is_xloper_t X>
-constexpr const X* begin(const X& x)
-{
-	return xll::xltype(x) == xltypeMulti ? x.val.array.lparray : &x;
-}
-template<xll::is_xloper_t X>
-constexpr const X* end(const X& x)
-{
-	return begin(x) + size(x);
-}
-
-template<xll::is_xloper_t X>
-constexpr bool equal(const X& lhs, const X& rhs)
-{
-	if (xll::xltype(lhs) != xll::xltype(rhs)) {
-		return false;
+	constexpr COL cols(const XLREF12& ref)
+	{
+		return ref.colLast - ref.colFirst + 1;
 	}
-	switch (xll::xltype(lhs)) {
-	case xltypeNum:
-		return lhs.val.num == rhs.val.num;
-	case xltypeStr:
-		return lhs.val.str[0] == rhs.val.str[0] and std::equal(
-			lhs.val.str + 1, lhs.val.str + 1 + lhs.val.str[0],
-			rhs.val.str + 1, rhs.val.str + 1 + rhs.val.str[0]);
-	case xltypeBool:
-		return lhs.val.xbool == rhs.val.xbool;
-	case xltypeRef:
-		return lhs.val.mref.idSheet == rhs.val.mref.idSheet
-			//and size(*lpmref->count == rhs.val.mref.lpmref->count
-			and std::equal(
-				lhs.val.mref.lpmref->reftbl, lhs.val.mref->array + lhs.val.mref->count,
-				rhs.val.mref.lpmref, rhs.val.mref->array + rhs.val.mref->count);
-	case xltypeErr:
-		return lhs.val.err == rhs.val.err;
-	case xltypeSRef:
-		return lhs.val.sref == rhs.val.sref;
-	case xltypeMulti:
-		return lhs.val.array.rows == rhs.val.array.rows and
-			lhs.val.array.columns == rhs.val.array.columns and
-			std::equal(begin(lhs), end(lhs), begin(rhs), end(rhs)); // TODO: compare each element?
-	case xltypeMissing: case xltypeNil:
-		return true;
-	case xltypeSRef:
-		return equal(lhs.val.sref, rhs.val.sref);
-	case xltypeInt:
-		return lhs.val.w == rhs.val.w;
-		// BigData???
-	default:
-		return false;
+	// A simple reference type for working with Excel references.
+	struct Ref : public XLREF12 {
+		constexpr Ref(const XLREF12& ref)
+			: XLREF12(ref)
+		{}
+		constexpr Ref(RW first, COL last, RW width, COL height)
+			: XLREF12{ .rwFirst = first, .rwLast = first + width - 1, .colFirst = last, .colLast = last + height - 1 }
+		{}
+	};
+	constexpr bool operator==(const Ref& lhs, const Ref& rhs)
+	{
+		return std::tie(lhs.rwFirst, lhs.rwLast, lhs.colFirst, lhs.colLast)
+			== std::tie(rhs.rwFirst, rhs.rwLast, rhs.colFirst, rhs.colLast);
 	}
-}
+#ifdef _DEBUG
+	static_assert(Ref(XLREF12{ .rwFirst = 1, .rwLast = 2, .colFirst = 3, .colLast = 4 }) == Ref(1, 3, 2, 2),
+		"Ref constructor failed");
+#endif // _DEBUG
+	// Promote XLREF12 to XLOPER12.
+	constexpr XLOPER12 Ref(const XLREF12& ref)
+	{
+		return XLOPER12{ .val{ .sref = { .ref = ref } }, .xltype = xltypeSRef };
+	}
 
-constexpr auto operator==(const XLOPER& lhs, const XLOPER& rhs)
-{
-	return equal<XLOPER>(lhs, rhs);
-}
-constexpr auto operator==(const XLOPER12& lhs, const XLOPER12& rhs)
-{
-	return equal<XLOPER12>(lhs, rhs);
-}
+	// Compare two XLOPER12 values for equality.
+	constexpr bool equal(const XLOPER12& x, const XLOPER12& y)
+	{
+		auto xtype = xltype(x);
+		auto ytype = xltype(y);
 
+		if (xtype != ytype)
+			return false;
+
+		switch (xtype) {
+		case xltypeNum:
+			return x.val.num == y.val.num;
+		case xltypeStr:
+			return std::wcscmp(x.val.str, y.val.str) == 0;
+		case xltypeBool:
+			return x.val.xbool == y.val.xbool;
+			// case xltypeRef
+		case xltypeErr:
+			return x.val.err == y.val.err;
+		case xltypeMulti: {
+			const auto& xa = x.val.array;
+			const auto& ya = y.val.array;
+			// Compare the dimensions of the arrays
+			if (xa.rows != ya.rows || xa.columns != ya.columns)
+				return false;
+			// Compare the array elements
+			const auto n = xa.rows * xa.columns;
+			return std::equal(xa.lparray, xa.lparray + n, ya.lparray, [](const XLOPER12& a, const XLOPER12& b) {
+				return equal(a, b); });
+		}
+		case xltypeMissing:
+		case xltypeNil:
+			return true;
+		case xltypeSRef:
+			return x.val.sref.ref == y.val.sref.ref;
+		case xltypeInt:
+			return x.val.w == y.val.w;
+		default:
+			return false;
+		}
+	}
+
+	constexpr bool operator==(const XLOPER12& x, const XLOPER12& y)
+	{
+		return equal(x, y);
+	}
+	constexpr bool operator!=(const XLOPER12& x, const XLOPER12& y)
+	{
+		return !equal(x, y);
+	}
+
+	constexpr XLOPER12 Num(double num)
+	{
+		return XLOPER12{ .val{ .num = num }, .xltype = xltypeNum };
+	}
+	static_assert(Num(1.23).xltype == xltypeNum, "Num(doube) failed");
+	constexpr double Num(const XLOPER12& x)
+	{
+		ensure(xltype(x) == xltypeNum);
+		return x.val.num;
+	}
+	static_assert(Num(Num(1.23)) == 1.23, "Num(XLOPER) failed");
+
+	// Allocate a string in Excel memory and return an XLOPER12.
+	inline XLOPER12 Str(const std::basic_string_view<XCHAR> str)
+	{
+		XLOPER12 xStr;
+
+		std::size_t n = str.length();
+		std::basic_string<XCHAR> s(str);
+		// Evaluate "=\"str\"" to get Excel allocated memory.
+		s.insert(0, L"=\"").append(L"\"");
+		s.insert(0, 1, static_cast<XCHAR>(n + 3)); // count
+
+		XLOPER12 xArg = { .val{ .str = s.data() }, .xltype = xltypeStr };
+		int ret = Excel12(xlfEvaluate, &xStr, 1, &xArg);
+		ensure(ret == xlretSuccess);
+
+		return xStr;
+	}
+	// Promote CHAR string to XCHAR string.
+	inline XLOPER12 Str(const std::basic_string_view<CHAR> str)
+	{
+		std::vector<XCHAR> wstr(str.length());
+		std::copy_n(str.data(), str.length(), wstr.data());
+
+		return Str(std::basic_string_view<XCHAR>(wstr.data(), wstr.size()));
+	}
+	constexpr std::wstring_view Str(const XLOPER12& x)
+	{
+		ensure(xltype(x) == xltypeStr);
+		return std::wstring_view(x.val.str + 1, x.val.str[0]);
+	}
+
+	constexpr XLOPER12 Bool(bool xbool)
+	{
+		return XLOPER12({ .val{ .xbool = xbool }, .xltype = xltypeBool });
+	}
+	constexpr bool Bool(const XLOPER12& x)
+	{
+		ensure(xltype(x) == xltypeBool);
+		return x.val.xbool;
+	}
+
+	// https://learn.microsoft.com/en-us/office/client-developer/excel/excel-worksheet-and-expression-evaluation#returning-errors
+	// xlerrX, Excel error string, error description
+#define XLL_TYPE_ERR(X)                                                     \
+	X(Null,  "#NULL!",  "intersection of two ranges that do not intersect") \
+	X(Div0,  "#DIV/0!", "formula divides by zero")                          \
+	X(Value, "#VALUE!", "variable in formula has wrong type")               \
+	X(Ref,   "#REF!",   "formula contains an invalid cell reference")       \
+	X(Name,  "#NAME?",  "unrecognized formula name or text")                \
+	X(Num,   "#NUM!",   "invalid number")                                   \
+	X(NA,    "#N/A",    "value not available to a formula.")                \
+
+	// ErrNull, ...
+#define XLL_ERR(a, b, c) constexpr XLOPER12 Err##a \
+		= XLOPER12{ .val = {.err = xlerr##a}, .xltype = xltypeErr };
+	XLL_TYPE_ERR(XLL_ERR)
+#undef XLL_ERR
+#ifdef _DEBUG
+#define XLL_ERR(a, b, c) \
+	static_assert(Err##a.val.err == xlerr##a); \
+	static_assert(Err##a.xltype == xltypeErr);
+		XLL_TYPE_ERR(XLL_ERR)
+#undef XLL_ERR
+#endif // _DEBUG
+
+	// xltypeMulti
+
+	constexpr XLOPER12 Missing{ .xltype = xltypeMissing };
+	constexpr XLOPER12 Nil{ .xltype = xltypeNil };
+
+		// Simple RAII for types returned from Excel.
+		struct XLOPERX : public XLOPER12 {
+		constexpr XLOPERX()
+			: XLOPER12{ .xltype = xltypeNil }
+		{}
+		constexpr XLOPERX(const XLOPER12& x)
+			: XLOPER12(x)
+		{}
+		explicit constexpr XLOPERX(double num)
+			: XLOPER12{ .val{ .num = num }, .xltype = xltypeNum }
+		{}
+		explicit constexpr XLOPERX(bool xbool)
+			: XLOPER12{ .val{ .xbool = xbool }, .xltype = xltypeBool }
+		{}
+		constexpr XLOPERX(const std::basic_string_view<XCHAR> str)
+		{
+			std::size_t n = str.length();
+			std::basic_string<XCHAR> s(str);
+
+			// Evaluate "=\"str\"" to get Excel allocated memory.
+			s.insert(0, L"=\"").append(L"\"");
+			s.insert(0, 1, static_cast<XCHAR>(n + 3)); // count
+
+			XLOPER12 xArg = { .val{ .str = s.data() }, .xltype = xltypeStr };
+			int ret = Excel12(xlfEvaluate, this, 1, &xArg);
+			ensure(ret == xlretSuccess);
+		}
+		constexpr XLOPERX(const XCHAR* str)
+			: XLOPERX(std::basic_string_view(str))
+		{}
+		XLOPERX(const XLOPERX&) = delete;
+		XLOPERX(XLOPERX&& x) noexcept
+		{
+			val = x.val;
+			xltype = x.xltype;
+			x.xltype = xltypeNil;
+		}
+		XLOPERX& operator=(const XLOPERX&) = delete;
+		XLOPERX& operator=(XLOPERX&&) = delete;
+		~XLOPERX()
+		{
+			if (!(xltype & xlbitXLFree)) {
+				int ret;
+				XLOPER12 xRet;
+				ret = Excel12(xlFree, &xRet, 1, this);
+				// check ret and xRet
+			}
+		}
+	};
+	//static_assert(XLOPERX(1.23).xltype == xltypeNum);
+
+
+} // namespace xll

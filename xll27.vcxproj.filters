@@ -33,7 +33,7 @@
     <ClInclude Include="include\xltraits.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\xloper.h">
+    <ClInclude Include="include\oper.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\xlref.h">
@@ -46,6 +46,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\xlmulti.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\xlexcel.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\xloper.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

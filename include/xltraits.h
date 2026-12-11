@@ -7,11 +7,27 @@
 #include <concepts>
 #include <type_traits>
 
+// TODO: fix to retrun more info
+#define XLL_HASH_(x) #x
+#define XLL_HASH(x) XLL_HASH_(x)
+#define ensure(x) if (!(x)) { \
+	throw std::runtime_error(__FILE__ ": line: " XLL_HASH(__LINE__) ": failed: " #x); }
+
+// TODO: fix to turn off errors.
+#define XLL_ERROR(msg) MessageBoxA(NULL, msg, "XLL Error", MB_OK)
+
 namespace xll {
 
 	// Excel character types for xltypeStr.
 	template<class C>
 	concept is_char_t = std::same_as<C, CHAR> || std::same_as<C, XCHAR>;
+#ifdef _DEBUG
+	static_assert(is_char_t<CHAR>, "is_char_t failed for CHAR");
+	static_assert(is_char_t<XCHAR>, "is_char_t failed for XCHAR");
+	static_assert(is_char_t<WCHAR>, "is_char_t failed for WCHAR");
+	static_assert(is_char_t<wchar_t>, "is_char_t failed for wchar_t");
+	static_assert(!is_char_t<int>, "is_char_t failed for int");
+#endif // _DEBUG
 
 	// Single reference to range.
 	template<class R>
@@ -36,62 +52,39 @@ namespace xll {
 	// Specialize for XLOPER/XLOPER12
 	template<is_xloper_t X>
 	struct oper_traits {
-		using xloper_t = X;
-		using xltype_t = typename decltype(X::xltype);
-		using str_t = typename decltype(X::val.str);
-		using char_t = decltype(*X::val.str);
-		using int_t = typename decltype(X::val.w);
-		using err_t = typename decltype(X::val.err);
-		using row_t = typename decltype(X::val.array.rows);
-		using column_t = typename decltype(X::val.array.columns);
-		using sref_t = typename decltype(X::val.sref);
-		using mref_t = typename decltype(*(X::val.mref.lpmref));
 	};
 	template<>
 	struct oper_traits<XLOPER> {
-		using Excel = typename decltype(&Excel4);
-		using Excelv = typename decltype(&Excel4v);
+		using xltype_t = WORD;
+		using xloper_t = XLOPER;
+		using str_t = LPSTR;
+		using bool_t = WORD;
+		using char_t = CHAR;
+		using int_t = short int;
+		using err_t = WORD;
+		using rw_t = WORD;
+		using col_t = BYTE;
+		using sref_t = XLREF;
+		using mref_t = XLMREF;
 	};
 	template<>
 	struct oper_traits<XLOPER12> {
-		using Excel = typename decltype(&Excel12);
-		using Excelv = typename decltype(&Excel12v);
+		using xltype_t = DWORD;
+		using xloper_t = XLOPER12;
+		using str_t = LPWSTR;
+		using char_t = XCHAR;
+		using bool_t = BOOL;
+		using int_t = int;
+		using err_t = WORD;
+		using rw_t = RW;
+		using col_t = COL;
+		using sref_t = XLREF12;
+		using mref_t = XLMREF12;
 	};
 #ifdef _DEBUG
-	//static_assert(std::same_as<oper_traits<XLOPER>::mref_t, XLMREF>);
+	static_assert(std::same_as<oper_traits<XLOPER>::mref_t, XLMREF>);
+	static_assert(std::same_as<oper_traits<XLOPER12>::char_t, XCHAR>);
 #endif // _DEBUG
 	
-	// XLOPER memory management flags. 
-	// https://learn.microsoft.com/en-us/office/client-developer/excel/memory-management-in-excel
-	constexpr WORD xlbitFree = xlbitXLFree | xlbitDLLFree;
-
-	// Remove xlbit flags from type.
-	constexpr auto xltype(const XLOPER& x)
-	{
-		return x.xltype & ~(xlbitFree);
-	}
-	constexpr auto xltype(const XLOPER12& x)
-	{
-		return x.xltype & ~(xlbitFree);
-	}
-#ifdef _DEBUG
-	static_assert(xltype(XLOPER{ .val{.num = 0 }, .xltype = xltypeNum | xlbitXLFree }) == xltypeNum, "xltype() failed for XLOPER");
-	static_assert(xltype(XLOPER12{ .val{.num = 0 }, .xltype = xltypeNum | xlbitDLLFree }) == xltypeNum, "xltype() failed for XLOPER12");
-#endif // _DEBUG
-
-	// Types not involving allocation.
-	constexpr int xltypeScalar = xltypeNum | xltypeBool | xltypeErr
-		| xltypeMissing | xltypeNil | xltypeSRef | xltypeInt;
-
-	template<is_xloper_t X>
-	constexpr bool isScalar(const X& x)
-	{
-		// xltypeBigData is xltypeStr | xltypeInt, but is not a scalar type.
-		return xltype(x) == xltypeBigData ? false : (xltype(x) & xltypeScalar);
-	}
-#ifdef _DEBUG
-	static_assert(isScalar(XLOPER{ .val{ .num = 0 }, .xltype = xltypeNum }), "isScalar failed for XLOPER");
-	static_assert(!isScalar(XLOPER12{ .val{ .num = 0 }, .xltype = xltypeBigData }), "isScalar failed for XLOPER12");
-#endif // _DEBUG
 
 } // namespace xll
