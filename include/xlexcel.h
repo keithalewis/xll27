@@ -7,7 +7,7 @@
 namespace xll {
 
 	// Add a layer of pointer indirection for the Excel12v function.
-	inline OPER Excelv(int fn, std::span<XLOPER12> xs)
+	inline OPER Excelv(int fn, std::span<OPER> xs)
 	{
 		OPER res;
 
@@ -25,7 +25,7 @@ namespace xll {
 	inline OPER Excel(int fn, Ts&&... ts)
 	{
 		std::vector<OPER> os{ OPER(ts)... };
-		std::span<XLOPER12, sizeof...(ts)> xs(reinterpret_cast<XLOPER12*>(os.data()), os.size());
+		std::span<OPER, sizeof...(ts)> xs(os.data(), os.size());
 		
 		return Excelv(fn, xs);
 	}

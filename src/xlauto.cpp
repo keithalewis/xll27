@@ -10,6 +10,15 @@ int test_Multi()
 {
 	{
 		Multi m;
+		ensure(rows(m) == 1 && columns(m) == 1);
+		ensure(m[0] == Nil);
+		ensure(m(0, 0) == Nil);
+		ensure(m == m);
+		ensure(!(m != m));
+		Multi m2{ m };
+		ensure(m2 == m);
+		m = m2;
+		ensure(!(m2 != m));
 	}
 
 	return 1;
@@ -22,6 +31,7 @@ xlAutoOpen(void)
 {
 	XLL_TRACE;
 	try {
+		test_Multi();
 		XLOPER12 wstr = Str(L"abc");
 		XLOPER12 str = Str("abc");
 		ensure(wstr == str);

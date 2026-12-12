@@ -134,12 +134,11 @@ namespace xll {
 		case xltypeMissing:
 			return 0;
 		case xltypeMulti:
-				ensure(xltype(x) == xltypeMulti);
-				return x.val.array.rows;
-			case xltypeSRef:
-				return rows(x.val.sref.ref);
-			default:
-				return 1;
+			return x.val.array.rows;
+		case xltypeSRef:
+			return rows(x.val.sref.ref);
+		default:
+			return 1;
 		}
 	}
 	constexpr COL columns(const XLOPER12& x)
@@ -147,12 +146,11 @@ namespace xll {
 		switch (xltype(x)) {
 		case xltypeNil:
 		case xltypeMissing:
+			return 0;
 		case xltypeMulti:
-			ensure(xltype(x) == xltypeMulti);
 			return x.val.array.columns;
 		case xltypeSRef:
 			return cols(x.val.sref.ref);
-			return 0;
 		default:
 			return 1;
 		}
@@ -186,7 +184,7 @@ namespace xll {
 	// 
 	// xltypeStr
 	// 
-	
+
 	// Allocate a string in Excel memory and return an XLOPER12.
 	inline XLOPER12 Str(const std::basic_string_view<XCHAR> str)
 	{
@@ -258,11 +256,13 @@ namespace xll {
 #undef XLL_ERR
 #endif // _DEBUG
 
-	//
-	// TODO: xltypeMulti
-	//
+		//
+		// TODO: xltypeMulti
+		//
 
-	constexpr XLOPER12 Missing{ .xltype = xltypeMissing };
+		constexpr XLOPER12 Missing {
+		.xltype = xltypeMissing
+	};
 	constexpr XLOPER12 Nil{ .xltype = xltypeNil };
 
 	// Simple RAII for types returned from Excel.
@@ -271,7 +271,7 @@ namespace xll {
 			: XLOPER12{ .xltype = xltypeNil }
 		{}
 		OPER(const OPER& o)
-			: XLOPER12(xll::xltype(o) == xltypeStr ? xll::Str(Str(o)) : XLOPER12{o})
+			: XLOPER12(xll::xltype(o) == xltypeStr ? xll::Str(Str(o)) : XLOPER12{ o })
 		{}
 		OPER& operator=(const OPER& o)
 		{
@@ -321,7 +321,7 @@ namespace xll {
 
 		constexpr OPER(const XLOPER12& x)
 			: XLOPER12(xll::xltype(x) == xltypeStr ? xll::Str(Str(x)) : XLOPER12{ x })
-		{ }
+		{}
 		explicit constexpr OPER(double num) noexcept
 			: XLOPER12{ .val{ .num = num }, .xltype = xltypeNum }
 		{}
@@ -344,11 +344,11 @@ namespace xll {
 		// err, ...
 	};
 
-	class Multi : public OPER {	
+	class Multi : public OPER {
 		std::vector<OPER> array;
 	public:
 		Multi(RW rows = 1, COL columns = 1)
-			: OPER{}, array(rows * columns, OPER{})
+			: OPER{}, array(rows* columns, OPER{})
 		{
 			this->val.array.lparray = array.data();
 			this->val.array.rows = rows;
@@ -383,7 +383,7 @@ namespace xll {
 			ensure(rows * columns == array.size());
 			this->val.array.rows = rows;
 			this->val.array.columns = columns;
-	
+
 			return *this;
 		}
 		Multi& resize(RW rows, COL columns)
@@ -392,7 +392,7 @@ namespace xll {
 			this->val.array.lparray = array.data();
 			this->val.array.rows = rows;
 			this->val.array.columns = columns;
-	
+
 			return *this;
 		}
 
