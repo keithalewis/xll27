@@ -32,8 +32,12 @@ namespace xll {
 	constexpr int xltypeScalar = xltypeNum | xltypeBool | xltypeErr
 		| xltypeMissing | xltypeNil | xltypeSRef | xltypeInt;
 
-	template<is_xloper_t X>
-	constexpr bool is_scalar(const X& x)
+	constexpr bool is_scalar(const XLOPER& x)
+	{
+		// xltypeBigData is xltypeStr | xltypeInt, but is not a scalar type.
+		return xltype(x) == xltypeBigData ? false : (xltype(x) & xltypeScalar);
+	}
+	constexpr bool is_scalar(const XLOPER12& x)
 	{
 		// xltypeBigData is xltypeStr | xltypeInt, but is not a scalar type.
 		return xltype(x) == xltypeBigData ? false : (xltype(x) & xltypeScalar);
@@ -191,7 +195,7 @@ namespace xll {
 		XLOPER12 xStr;
 
 		std::size_t n = str.length();
-		ensure(n <= 0xFFF && "Excel strings are limited to 32,767 UTF-16 code units.");
+		ensure(n < 0x7FFF && "Excel strings are limited to 32,767 UTF-16 code units.");
 		std::basic_string<XCHAR> s(str);
 		// Evaluate "=\"str\"" to get Excel allocated memory.
 		s.insert(0, L"=\"").append(L"\"");
@@ -260,9 +264,7 @@ namespace xll {
 		// TODO: xltypeMulti
 		//
 
-		constexpr XLOPER12 Missing {
-		.xltype = xltypeMissing
-	};
+	constexpr XLOPER12 Missing {.xltype = xltypeMissing};
 	constexpr XLOPER12 Nil{ .xltype = xltypeNil };
 
 	// Simple RAII for types returned from Excel.
@@ -275,11 +277,19 @@ namespace xll {
 		{}
 		OPER& operator=(const OPER& o)
 		{
-			if (xll::xltype(o) == xltypeStr) {
-				Excel12(xlFree, nullptr, 1, this);
-				*this = xll::Str(Str(o));
+			if (this != &o) {
+				if (xll::xltype(o) == xltypeStr) {
+					Excel12(xlFree, nullptr, 1, this);
+					*this = xll::Str(Str(o));
+				}
 			}
 			// else if xltypeMulti
+			else {
+				ensure(is_scalar(o) && "OPER assignment not a scalar types");
+				val = o.val;
+				xltype = o.xltype;
+			}
+
 			return *this;
 		}
 		constexpr OPER(OPER&& o) noexcept

@@ -1,6 +1,7 @@
 // xlexcel.h - Excel* functions
 #pragma once
 #include <span>
+#include <utility>
 #include <vector>
 #include "xloper.h"
 
@@ -24,10 +25,11 @@ namespace xll {
 	template<class... Ts>
 	inline OPER Excel(int fn, Ts&&... ts)
 	{
-		std::vector<OPER> os{ OPER(ts)... };
-		std::span<OPER, sizeof...(ts)> xs(os.data(), os.size());
-		
-		return Excelv(fn, xs);
+		std::vector<OPER> os;
+		os.reserve(sizeof...(ts));
+		(os.emplace_back(std::forward<Ts>(ts)), ...);
+
+		return Excelv(fn, std::span<OPER, sizeof...(ts)>(os.data(), os.size()));
 	}
 
 } // namespace xll
