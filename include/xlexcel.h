@@ -1,54 +1,33 @@
 // xlexcel.h - Excel* functions
 #pragma once
-#include <array>
+#include <span>
+#include <vector>
 #include "xloper.h"
 
 namespace xll {
 
-	/*
-	inline OPER Excelv(int fn, const XLOPER& os)
+	// Add a layer of pointer indirection for the Excel12v function.
+	inline OPER Excelv(int fn, std::span<XLOPER12> xs)
 	{
 		OPER res;
-		int ret;
-		if (xltype(os) == xltypeMulti) {
-			const auto& a = os.val.array;
-			std::array<LPXLOPER12, cxloper12Max> pos; // must be native XLOPER12
-			for (size_t i = 0; i < a.rows * a.columns; ++i) {
-				pos[i] = &a.lparray[i];
-			}
-			ret = ::Excel12v(fn, &res, a.rows * a.columns, &pos[0]);
+
+		std::vector<LPXLOPER12> pxs(xs.size());
+		for (size_t i = 0; i < xs.size(); ++i) {
+			pxs[i] = &xs[i];
 		}
-		else {
-			ret = ::Excel12v(fn, &res, 1, const_cast<LPXLOPER12*>(&os));
-		}
+		int ret = ::Excel12v(fn, &res, static_cast<int>(pxs.size()), pxs.data());
 		ensure(ret == xlretSuccess && "Excel12v return failed");
-		ensure(res.xltype != xltypeErr && "Excel12v result failed");
-		return res;
+
+		return res; // may be xltypeErr
 	}
-	*/
 
 	template<class... Ts>
 	inline OPER Excel(int fn, Ts&&... ts)
 	{
-		OPER res;
-		int ret;
-
-		if constexpr (sizeof...(ts) == 0) {
-			ret = ::Excel12v(fn, &res, 0, nullptr);
-		}
-		else {
-			std::array os{ std::move(OPER(ts))... };
-			LPXLOPER12 pos[sizeof...(ts)]; // must be native XLOPER12
-			for (size_t i = 0; i < os.size(); ++i) {
-				pos[i] = &os[i];
-			}
-			// Heap corruption if OPER address passed for res.
-			ret = ::Excel12v(fn, &res, sizeof...(ts), &pos[0]);
-		}
-		ensure(ret == xlretSuccess && "Excel12v return failed");
-		ensure(res.xltype != xltypeErr && "Excel12v result failed");
-
-		return res;
+		std::vector<OPER> os{ OPER(ts)... };
+		std::span<XLOPER12, sizeof...(ts)> xs(reinterpret_cast<XLOPER12*>(os.data()), os.size());
+		
+		return Excelv(fn, xs);
 	}
 
 } // namespace xll
