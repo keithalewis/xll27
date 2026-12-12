@@ -127,6 +127,41 @@ namespace xll {
 		return !equal(x, y);
 	}
 
+	constexpr RW rows(const XLOPER12& x)
+	{
+		switch (xltype(x)) {
+		case xltypeNil:
+		case xltypeMissing:
+			return 0;
+		case xltypeMulti:
+				ensure(xltype(x) == xltypeMulti);
+				return x.val.array.rows;
+			case xltypeSRef:
+				return rows(x.val.sref.ref);
+			default:
+				return 1;
+		}
+	}
+	constexpr COL columns(const XLOPER12& x)
+	{
+		switch (xltype(x)) {
+		case xltypeNil:
+		case xltypeMissing:
+		case xltypeMulti:
+			ensure(xltype(x) == xltypeMulti);
+			return x.val.array.columns;
+		case xltypeSRef:
+			return cols(x.val.sref.ref);
+			return 0;
+		default:
+			return 1;
+		}
+	}
+	constexpr auto size(const XLOPER12& x)
+	{
+		return rows(x) * columns(x);
+	}
+
 	//
 	// xltypeNum
 	//
@@ -270,7 +305,7 @@ namespace xll {
 			}
 			return *this;
 		}
-		~OPER()
+		virtual ~OPER()
 		{
 			if (xltype == xltypeStr) {
 				Excel12(xlFree, nullptr, 1, this);
@@ -306,8 +341,91 @@ namespace xll {
 		constexpr OPER(const CHAR* str)
 			: XLOPER12{ Str(str) }
 		{}
+		// err, ...
 	};
-//static_assert(XLOPERX(1.23).xltype == xltypeNum);
+
+	class Multi : public OPER {	
+		std::vector<OPER> array;
+	public:
+		Multi(RW rows = 1, COL columns = 1)
+			: OPER{}, array(rows * columns, OPER{})
+		{
+			this->val.array.lparray = array.data();
+			this->val.array.rows = rows;
+			this->val.array.columns = columns;
+			this->xltype = xltypeMulti;
+		}
+		constexpr Multi(const Multi& m)
+			: OPER{ m }, array(m.array)
+		{
+			this->val.array.lparray = array.data();
+		}
+		constexpr Multi(Multi&& m) noexcept
+			: OPER{ std::move(m) }
+			, array(std::move(m.array))
+		{
+			this->val.array.lparray = array.data();
+			m.xltype = xltypeNil;
+		}
+		constexpr Multi& operator=(const Multi& m)
+		{
+			if (this != &m) {
+				OPER::operator=(m);
+				array = m.array;
+				this->val.array.lparray = array.data();
+			}
+			return *this;
+		}
+		~Multi() = default;
+
+		Multi& reshape(RW rows, COL columns)
+		{
+			ensure(rows * columns == array.size());
+			this->val.array.rows = rows;
+			this->val.array.columns = columns;
+	
+			return *this;
+		}
+		Multi& resize(RW rows, COL columns)
+		{
+			array.resize(rows * columns);
+			this->val.array.lparray = array.data();
+			this->val.array.rows = rows;
+			this->val.array.columns = columns;
+	
+			return *this;
+		}
+
+		// 1-dimensional access to the array elements.
+		constexpr OPER& operator[](size_t index)
+		{
+			ensure(index < array.size());
+			return array[index];
+		}
+		constexpr const OPER& operator[](size_t index) const
+		{
+			ensure(index < array.size());
+			return array[index];
+		}
+		// 2-dimensional row major access to the array elements.
+		constexpr OPER& operator()(RW row, COL col)
+		{
+			ensure(row < rows(*this) && col < columns(*this));
+			return array[row * columns(*this) + col];
+		}
+		constexpr const OPER& operator()(RW row, COL col) const
+		{
+			ensure(row < rows(*this) && col < columns(*this));
+			return array[row * columns(*this) + col];
+		}
+		// Assumes lifetime of Multi is longer than the returned XLOPER12.
+		const XLOPER12 row(RW r) const
+		{
+			ensure(r < rows(*this));
+			return XLOPER12{ .val{ .array = { .lparray = &this->val.array.lparray[r * columns(*this)], .rows = 1, .columns = columns(*this) } }, .xltype = xltypeMulti };
+		}
+
+	};
 
 
 } // namespace xll

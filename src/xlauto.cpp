@@ -6,6 +6,15 @@
 
 using namespace xll;
 
+int test_Multi()
+{
+	{
+		Multi m;
+	}
+
+	return 1;
+}
+
 // https://learn.microsoft.com/en-us/office/client-developer/excel/xlautoopen
 // Called by Excel when the xll is opened.
 extern "C" int __declspec(dllexport) WINAPI
@@ -38,6 +47,7 @@ xlAutoOpen(void)
 
 		name2 = Excel(xlfLen, name2);
 		ensure(name2.xltype == xltypeNum);
+		ensure(Num(name2) == name.val.str[0]);
 	}
 	catch (const std::exception& ex) {
 		XLL_ERROR(ex.what());

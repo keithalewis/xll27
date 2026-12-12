@@ -5,6 +5,7 @@
 #include <Windows.h>
 #include "XLCALL.H"	
 #include <concepts>
+#include <stdexcept>
 #include <type_traits>
 
 // TODO: fix to retrun more info
@@ -13,8 +14,14 @@
 #define ensure(x) if (!(x)) { \
 	throw std::runtime_error(__FILE__ ": line: " XLL_HASH(__LINE__) ": failed: " #x); }
 
-// TODO: fix to turn off errors.
-#define XLL_ERROR(msg) MessageBoxA(NULL, msg, "XLL Error", MB_OK)
+// TODO: use Cancel to turn off errors.
+// XLL_ERROR(Str(OPER))
+inline int XLL_ERROR(LPCSTR msg, LPCSTR title = "XLL Error") {
+	return MessageBoxA(NULL, msg, title, MB_OK);
+}
+inline int XLL_ERROR(LPCWSTR msg, LPCWSTR title = L"XLL Error") {
+	return MessageBoxW(NULL, msg, title, MB_OK);
+}
 
 namespace xll {
 
