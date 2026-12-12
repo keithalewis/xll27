@@ -20,6 +20,17 @@ int test_Multi()
 		m = m2;
 		ensure(!(m2 != m));
 	}
+	{
+		/*
+		Multi m(1.23, L"str", true, Missing);
+		m.reshape(2, 2);
+		ensure(rows(m) == 2 && columns(m) == 2);
+		ensure(m(0, 0) == OPER(1.23));
+		ensure(m(0, 1) == OPER(L"str"));
+		ensure(m(1, 0) == OPER(true));
+		ensure(m(1, 1) == OPER(Missing));
+		*/
+	}
 
 	return 1;
 }

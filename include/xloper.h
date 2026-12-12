@@ -365,6 +365,19 @@ namespace xll {
 			this->val.array.columns = columns;
 			this->xltype = xltypeMulti;
 		}
+		/*
+		// Follwed with .reshape(r,c)
+		template<class...Ts>
+		Multi(Ts&&... ts)
+			: OPER{}, array(sizeof...(ts))
+		{
+			this->val.array.lparray = array.data();
+			this->val.array.rows = 1;
+			this->val.array.columns = sizeof...(ts);
+			this->xltype = xltypeMulti;
+			(array.emplace_back(std::forward<Ts>(ts)), ...);
+		}
+		*/
 		constexpr Multi(const Multi& m)
 			: OPER{ m }, array(m.array)
 		{
