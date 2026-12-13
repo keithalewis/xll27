@@ -24,6 +24,11 @@ int test_Str()
 		ensure(xltype(s) == xltypeStr);
 		ensure(Str(s) == L"str");
 	}
+	{	// Str(const CHAR*)
+		OPER s("str");
+		ensure(xltype(s) == xltypeStr);
+		ensure(Str(s) == L"str");
+	}
 	return 1;
 }
 int test_OPER()
@@ -72,6 +77,7 @@ xlAutoOpen(void)
 	XLL_TRACE;
 	try {
 		test_Num();
+		test_Str();
 		test_OPER();
 	}
 	catch (const std::exception& ex) {

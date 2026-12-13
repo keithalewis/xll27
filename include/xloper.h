@@ -194,6 +194,11 @@ namespace xll {
 		ensure(xltype(x) == xltypeStr);
 		return std::basic_string_view<XCHAR>(x.val.str + 1, x.val.str[0]);
 	}
+	// Promote CHAR's to XCHAR's
+	constexpr std::basic_string<XCHAR> Str(const std::basic_string_view<CHAR> str)
+	{
+		return std::basic_string<XCHAR>(str.begin(), str.end());
+	}
 	// 
 	// xltypeBool(4)
 	//
@@ -370,29 +375,31 @@ namespace xll {
 			: XLOPER12{ Num(num) }
 		{}
 
-		constexpr OPER(const std::basic_string_view<XCHAR> str) noexcept
+		explicit constexpr OPER(const std::basic_string_view<XCHAR> str) noexcept
 		{
 			if (str.size() >= 0x7FFF) {
-				Err();
+				Err(); // Exceeds maximum string length of 32,767 characters.
 			}
 			else {
-				sa = xstr(str);
+				xstr s(str.data(), str.size());
+				s.insert(0, 1,static_cast<XCHAR>(str.size()));
+				sa = std::move(s);
 				Str();
 			}
 		}
 		// Disambiguate XCHAR* and bool.
-		constexpr OPER(const XCHAR* str)
+		explicit constexpr OPER(const XCHAR* str)
 			: OPER{ xstr(str) }
 		{}
-		/*
-		// convenience for std::string_view
+		
+		// Convenience for std::string_view
 		constexpr OPER(const std::basic_string_view<CHAR> str)
-			: OPER { Str(str) }
+			: OPER { xll::Str(str) }
 		{}
 		constexpr OPER(const CHAR* str)
-			: XLOPER12{ Str(str) }
+			: OPER { xll::Str(str) }
 		{}
-		*/
+		
 
 		// xltypeBool(4)
 		explicit constexpr OPER(bool xbool) noexcept
