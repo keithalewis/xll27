@@ -1,4 +1,6 @@
 // xltraits.h - Specialize pre and post 2007 Excel data types
+// Copyright (c) KALX, LLC. All rights reserved. No warranty is made.
+
 // Top level include.
 #pragma once
 #define WINDOWS_LEAN_AND_MEAN                   

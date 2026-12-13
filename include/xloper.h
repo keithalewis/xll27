@@ -1,4 +1,6 @@
 // xloper.h - XLOPER/XLOPER12 functions
+// Copyright (c) KALX, LLC. All rights reserved. No warranty is made.
+
 #pragma once
 #include <compare>
 #include <string>

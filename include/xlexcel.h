@@ -1,4 +1,5 @@
 // xlexcel.h - Excel* functions
+// Copyright (c) KALX, LLC. All rights reserved. No warranty is made.
 #pragma once
 #include <span>
 #include <utility>

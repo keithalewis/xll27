@@ -18,40 +18,22 @@
     <ClInclude Include="include\fp.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\pstring.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="include\xll.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\XLCALL.H">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\xlscalar.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="include\xltraits.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\oper.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\xlref.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\xlbits.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\xlstr.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\xlmulti.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\xlexcel.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\xloper.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\xltest.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
@@ -66,6 +48,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\XLCALL.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\debug.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
