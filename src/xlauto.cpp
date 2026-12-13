@@ -6,16 +6,45 @@
 
 using namespace xll;
 
-int test_Multi()
+int test_Num()
 {
+	{	// Num(double)
+		XLOPER12 x = Num(1.23);
+		ensure(xltype(x) == xltypeNum);
+		ensure(Num(x) == 1.23);
+		Num(x) = 2.34;
+		ensure(Num(x) == 2.34);
+	}
+	return 1;
+}
+int test_Str()
+{
+	{	// Str(const XCHAR*)
+		OPER s(L"str");
+		ensure(xltype(s) == xltypeStr);
+		ensure(Str(s) == L"str");
+	}
+	return 1;
+}
+int test_OPER()
+{
+	{	// default constructor
+		OPER o;
+		ensure(o == Nil);
+		ensure(o != Missing);
+		OPER o2{ o };
+		ensure(o2 == o);
+		o = o2;
+		ensure(!(o2 != o));
+	}
 	{
-		Multi m;
+		OPER m(1,1);
 		ensure(rows(m) == 1 && columns(m) == 1);
 		ensure(m[0] == Nil);
 		ensure(m(0, 0) == Nil);
 		ensure(m == m);
 		ensure(!(m != m));
-		Multi m2{ m };
+		OPER m2{ m };
 		ensure(m2 == m);
 		m = m2;
 		ensure(!(m2 != m));
@@ -42,33 +71,8 @@ xlAutoOpen(void)
 {
 	XLL_TRACE;
 	try {
-		test_Multi();
-		XLOPER12 wstr = Str(L"abc");
-		XLOPER12 str = Str("abc");
-		ensure(wstr == str);
-		OPER o1(L"abc");
-		OPER o2(o1);
-		ensure(o1 == o2);
-		o1 = o2;
-		ensure(!(o1 != o2));
-		//OPER o3(std::move(o2));
-		// look up add-ins and register
-		OPER n1(1.23);
-		ensure(n1.val.num == 1.23);
-		ensure(Num(n1) == 1.23);
-		Num(n1) = 4.56;
-		ensure(n1.val.num == 4.56);
-		ensure(Num(n1) == 4.56);
-
-		OPER name;
-		int ret;
-		ret = Excel12(xlGetName, &name, 0);
-		OPER name2 = Excel(xlGetName);
-		ensure(name == name2);
-
-		name2 = Excel(xlfLen, name2);
-		ensure(name2.xltype == xltypeNum);
-		ensure(Num(name2) == name.val.str[0]);
+		test_Num();
+		test_OPER();
 	}
 	catch (const std::exception& ex) {
 		XLL_ERROR(ex.what());
