@@ -23,7 +23,7 @@ xlAutoOpen(void)
 	try {
 		// register add-in functions with Excel
 		// the AddIn class defines a name having all the information needed to register a function with Excel.
-		// GetName ... then register.
+		// GetName ... then register
 	}
 	catch (const std::exception& ex) {
 		XLL_ERROR(ex.what());

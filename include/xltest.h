@@ -13,9 +13,14 @@ namespace xll {
 			ensure(Num(x) == 1.23);
 			Num(x) = 2.34;
 			ensure(Num(x) == 2.34);
+
+			OPER o(2.34);
+			ensure(xltype(o) == xltypeNum);
+			ensure(Num(o) == 2.34);
+			ensure(o == x);
 		}
 
-		return 1;
+		return TRUE;
 	}
 	inline int test_Str()
 	{
@@ -30,7 +35,7 @@ namespace xll {
 			ensure(Str(s) == L"str");
 		}
 
-		return 1;
+		return TRUE;
 	}
 	inline int test_Bool()
 	{
@@ -45,7 +50,18 @@ namespace xll {
 			ensure(Bool(x) == false);
 		}
 
-		return 1;
+		return TRUE;
+	}
+	inline int test_SRef()
+	{
+		{	// XLREF12
+			XLREF12 ref{ 1, 2, 3, 4 };
+			ensure(rows(ref) == 2);
+			ensure(columns(ref) == 2);
+			Ref xref(1, 3, 2, 2);
+			ensure(xref == ref);
+		}
+		return TRUE;
 	}
 	inline int test_OPER()
 	{
@@ -82,16 +98,27 @@ namespace xll {
 			*/
 		}
 
-		return 1;
+		return TRUE;
 	}
 
 	inline int test_All()
 	{
-		test_Num();
-		test_Str();
-		test_Bool();
-		test_OPER();
+		try {
+			test_Num();
+			test_Str();
+			test_Bool();
+			test_SRef();
+			test_OPER();
+		}
+		catch (const std::exception& ex) {
+			XLL_ERROR(ex.what());
+			return FALSE;
+		}
+		catch (...) {
+			XLL_ERROR(__FUNCTION__ ": unknown exception");
+			return FALSE;
+		}
 
-		return 1;
+		return TRUE;
 	}
 } // namespace xll

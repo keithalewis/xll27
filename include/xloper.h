@@ -3,85 +3,14 @@
 
 #pragma once
 #include <compare>
+#include <span>
 #include <string>
 #include <string_view>
 #include <variant>
 #include <vector>
-#include "xltraits.h"
+#include "xlref.h"
 
 namespace xll {
-
-	// XLOPER memory management flags. 
-	// https://learn.microsoft.com/en-us/office/client-developer/excel/memory-management-in-excel
-	constexpr WORD xlbitFree = xlbitXLFree | xlbitDLLFree;
-
-	// Remove xlbit flags from type.
-	constexpr auto xltype(const XLOPER& x)
-	{
-		return x.xltype & ~(xlbitFree);
-	}
-	constexpr auto xltype(const XLOPER12& x)
-	{
-		return x.xltype & ~(xlbitFree);
-	}
-#ifdef _DEBUG
-	static_assert(xltype(XLOPER{ .val{ .num = 0 }, .xltype = xltypeNum | xlbitXLFree }) == xltypeNum,
-		"xltype() failed for XLOPER");
-	static_assert(xltype(XLOPER12{ .val{ .num = 0 }, .xltype = xltypeNum | xlbitDLLFree }) == xltypeNum,
-		"xltype() failed for XLOPER12");
-#endif // _DEBUG
-
-	// Types not involving allocation.
-	constexpr int xltypeScalar = xltypeNum | xltypeBool | xltypeErr
-		| xltypeMissing | xltypeNil | xltypeSRef | xltypeInt;
-
-	constexpr bool is_scalar(const XLOPER& x)
-	{
-		// xltypeBigData is xltypeStr | xltypeInt, but is not a scalar type.
-		return xltype(x) == xltypeBigData ? false : (xltype(x) & xltypeScalar);
-	}
-	constexpr bool is_scalar(const XLOPER12& x)
-	{
-		// xltypeBigData is xltypeStr | xltypeInt, but is not a scalar type.
-		return xltype(x) == xltypeBigData ? false : (xltype(x) & xltypeScalar);
-	}
-#ifdef _DEBUG
-	static_assert(is_scalar(XLOPER{ .val{ .num = 0 }, .xltype = xltypeNum }), "isScalar failed for XLOPER");
-	static_assert(!is_scalar(XLOPER12{ .val{ .num = 0 }, .xltype = xltypeBigData }), "isScalar failed for XLOPER12");
-#endif // _DEBUG
-
-	// xltypeSRef
-	constexpr RW rows(const XLREF12& ref)
-	{
-		return ref.rwLast - ref.rwFirst + 1;
-	}
-	constexpr COL cols(const XLREF12& ref)
-	{
-		return ref.colLast - ref.colFirst + 1;
-	}
-	// A simple reference type for working with Excel references.
-	struct Ref : public XLREF12 {
-		constexpr Ref(const XLREF12& ref)
-			: XLREF12(ref)
-		{}
-		constexpr Ref(RW first, COL last, RW width, COL height)
-			: XLREF12{ .rwFirst = first, .rwLast = first + width - 1, .colFirst = last, .colLast = last + height - 1 }
-		{}
-	};
-	constexpr bool operator==(const Ref& lhs, const Ref& rhs)
-	{
-		return std::tie(lhs.rwFirst, lhs.rwLast, lhs.colFirst, lhs.colLast)
-			== std::tie(rhs.rwFirst, rhs.rwLast, rhs.colFirst, rhs.colLast);
-	}
-#ifdef _DEBUG
-	static_assert(Ref(XLREF12{ .rwFirst = 1, .rwLast = 2, .colFirst = 3, .colLast = 4 }) == Ref(1, 3, 2, 2),
-		"Ref constructor failed");
-#endif // _DEBUG
-	// Promote XLREF12 to XLOPER12.
-	constexpr XLOPER12 Ref(const XLREF12& ref)
-	{
-		return XLOPER12{ .val{ .sref = { .ref = ref } }, .xltype = xltypeSRef };
-	}
 
 	// Compare two XLOPER12 values for equality.
 	constexpr bool equal(const XLOPER12& x, const XLOPER12& y)
@@ -157,7 +86,7 @@ namespace xll {
 		case xltypeMulti:
 			return x.val.array.columns;
 		case xltypeSRef:
-			return cols(x.val.sref.ref);
+			return columns(x.val.sref.ref);
 		default:
 			return 1;
 		}
@@ -243,9 +172,14 @@ namespace xll {
 #undef XLL_ERR
 #endif // _DEBUG
 
-		constexpr XLOPER12 Missing {
-		.xltype = xltypeMissing
-	};
+		// Assumes lifetime of OPER is longer than the returned XLOPER12.
+	constexpr std::span<XLOPER12> Multi(const XLOPER12& x)
+	{
+		ensure(xltype(x) == xltypeMulti);
+		return std::span<XLOPER12>(x.val.array.lparray, size(x));
+	}
+
+	constexpr XLOPER12 Missing { .xltype = xltypeMissing };
 	constexpr XLOPER12 Nil{ .xltype = xltypeNil };
 
 	// Simple RAII for types returned from Excel.
@@ -352,23 +286,22 @@ namespace xll {
 		}
 		~OPER() = default;
 
-		/*
 		constexpr OPER(const XLOPER12& x)
 			: XLOPER12{ x }
 		{
 			if (xll::xltype(x) == xltypeStr) {
-				*this = xll::Str(Str(x));
+				sa = xstr(xll::Str(x));
+				Str();
 			}
 			else if (xll::xltype(x) == xltypeMulti) {
-				array.resize(size(x));
-				std::copy_n(x.val.array.lparray, size(x), array.data());
-				this->val.array.lparray = array.data();
-				this->val.array.rows = rows(x);
-				this->val.array.columns = columns(x);
-				xltype = xltypeMulti;
+				const auto mx = xll::Multi(x);
+				sa = xvec(mx.begin(), mx.end());
+				Multi();
+			}
+			else {
+				This(x);
 			}
 		}
-		*/
 
 		//
 		// xltypeNum(1)

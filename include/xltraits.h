@@ -95,5 +95,4 @@ namespace xll {
 	static_assert(std::same_as<oper_traits<XLOPER12>::char_t, XCHAR>);
 #endif // _DEBUG
 	
-
 } // namespace xll
