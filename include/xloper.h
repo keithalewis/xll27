@@ -58,10 +58,6 @@ namespace xll {
 	{
 		return equal(x, y);
 	}
-	constexpr bool operator!=(const XLOPER12& x, const XLOPER12& y)
-	{
-		return !equal(x, y);
-	}
 
 	constexpr RW rows(const XLOPER12& x)
 	{
@@ -172,7 +168,7 @@ namespace xll {
 #undef XLL_ERR
 #endif // _DEBUG
 
-		// Assumes lifetime of OPER is longer than the returned XLOPER12.
+	// Assumes lifetime of OPER is longer than the returned XLOPER12.
 	constexpr std::span<XLOPER12> Multi(const XLOPER12& x)
 	{
 		ensure(xltype(x) == xltypeMulti);
@@ -187,31 +183,46 @@ namespace xll {
 		// xltypeStr and xltypeMulti backing store
 		using xstr = std::basic_string<XCHAR>;
 		using xvec = std::vector<OPER>;
-		std::variant<xstr, xvec> sa;
+		std::variant<std::monostate, xstr, xvec> sa;
 
 		void This(const XLOPER12& x)
 		{
-			// ensure(is_scalar(x) && "OPER::This() not a scalar type");
+			ensure(is_scalar(x) or !"OPER::This() not a scalar type");
+			sa = std::monostate{};
 			this->val = x.val;
 			this->xltype = x.xltype;
 		}
 		void Str()
 		{
-			// ensure(std::holds_alternative<xstr>(sa) && "OPER not a string type");
-			this->val.str = const_cast<XCHAR*>(std::get<xstr>(sa).c_str());
+			//this->val.str = /*const_cast<XCHAR*>*/(std::get<xstr>(sa).c_str(
+			this->val.str = &std::get<xstr>(sa)[0];
 			this->xltype = xltypeStr;
+		}
+		void Str(const XLOPER12& x)
+		{
+			ensure(xll::xltype(x) == xltypeStr);
+			sa = xstr(x.val.str, x.val.str[0] + 1);
+			Str();
 		}
 		void Multi()
 		{
-			//ensure(std::holds_alternative<xvec>(sa) && "OPER not a multi type");
+			ensure(xll::xltype(*this) == xltypeMulti);
 			this->val.array.lparray = std::get<xvec>(sa).data();
 			this->val.array.rows = rows(*this);
 			this->val.array.columns = columns(*this);
 			this->xltype = xltypeMulti;
 		}
-		void Err()
+		void Multi(const XLOPER12& x)
 		{
-			this->val.err = xlerrValue;
+			ensure(xll::xltype(x) == xltypeMulti);
+			const auto mx = xll::Multi(x);
+			sa = xvec(mx.begin(), mx.end());
+			Multi();
+		}
+		void Err(int err = xlerrValue)
+		{
+			sa = std::monostate{};
+			this->val.err = err;
 			this->xltype = xltypeErr;
 		}
 	public:
@@ -222,12 +233,10 @@ namespace xll {
 			: XLOPER12{ o }
 		{
 			if (xll::xltype(o) == xltypeStr) {
-				sa = std::get<xstr>(o.sa);
-				Str();
+				Str(o);
 			}
 			else if (xll::xltype(o) == xltypeMulti) {
-				sa = std::get<xvec>(o.sa);
-				Multi();
+				Multi(o);
 			}
 			else {
 				This(o);
@@ -237,12 +246,10 @@ namespace xll {
 		{
 			if (this != &o) {
 				if (xll::xltype(o) == xltypeStr) {
-					sa = std::get<xstr>(o.sa);
-					Str();
+					Str(o);
 				}
 				else if (xll::xltype(o) == xltypeMulti) {
-					sa = std::get<xvec>(o.sa);
-					Multi();
+					Multi(o);
 				}
 				else {
 					This(o);
@@ -290,32 +297,38 @@ namespace xll {
 			: XLOPER12{ x }
 		{
 			if (xll::xltype(x) == xltypeStr) {
-				sa = xstr(xll::Str(x));
-				Str();
+				Str(x);
 			}
 			else if (xll::xltype(x) == xltypeMulti) {
-				const auto mx = xll::Multi(x);
-				sa = xvec(mx.begin(), mx.end());
-				Multi();
+				Multi(x);
 			}
 			else {
 				This(x);
 			}
 		}
 
-		//
 		// xltypeNum(1)
-		//
 		explicit constexpr OPER(double num) noexcept
 			: XLOPER12{ Num(num) }
 		{}
-
+		constexpr OPER& operator=(double num) noexcept
+		{
+			This(Num(num));
+			return *this;
+		}
+		constexpr bool operator==(double num) const noexcept
+		{
+			return xll::xltype(*this) == xltypeNum && Num(*this) == num;
+		}
+		
+		// xltypeStr(2)
 		explicit constexpr OPER(const std::basic_string_view<XCHAR> str) noexcept
 		{
 			if (str.size() >= 0x7FFF) {
 				Err(); // Exceeds maximum string length of 32,767 characters.
 			}
 			else {
+				// insert length of string at the beginning of the string.
 				xstr s(str.data(), str.size());
 				s.insert(0, 1,static_cast<XCHAR>(str.size()));
 				sa = std::move(s);
@@ -326,6 +339,22 @@ namespace xll {
 		explicit constexpr OPER(const XCHAR* str)
 			: OPER{ xstr(str) }
 		{}
+		constexpr OPER& operator=(const std::basic_string_view<XCHAR> str) noexcept
+		{
+			return *this = OPER{ str };
+		}
+		constexpr OPER& operator=(const XCHAR* str) noexcept
+		{
+			return *this = OPER{ str };
+		}
+		constexpr bool operator==(const std::basic_string_view<XCHAR> str) const noexcept
+		{
+			return xll::xltype(*this) == xltypeStr && xll::Str(*this) == str;
+		}
+		constexpr bool operator==(const XCHAR* str) const noexcept
+		{
+			return xll::xltype(*this) == xltypeStr && xll::Str(*this) == str;
+		}
 		
 		// Convenience for std::string_view
 		constexpr OPER(const std::basic_string_view<CHAR> str)
@@ -334,27 +363,53 @@ namespace xll {
 		constexpr OPER(const CHAR* str)
 			: OPER { xll::Str(str) }
 		{}
-		
+		constexpr OPER& operator=(const std::basic_string_view<CHAR> str) noexcept
+		{
+			return *this = OPER{ str };
+		}
+		constexpr OPER& operator=(const CHAR* str) noexcept
+		{
+			return *this = OPER{ str };
+		}
+		constexpr bool operator==(const std::basic_string_view<CHAR> str) const noexcept
+		{
+			return xll::xltype(*this) == xltypeStr && xll::Str(*this) == xll::Str(str);
+		}
+		constexpr bool operator==(const CHAR* str) const noexcept
+		{
+			return xll::xltype(*this) == xltypeStr && xll::Str(*this) == xll::Str(str);
+		}
 
 		// xltypeBool(4)
 		explicit constexpr OPER(bool xbool) noexcept
 			: XLOPER12{ Bool(xbool) }
 		{}
+		constexpr OPER& operator=(bool xbool) noexcept
+		{
+			This(Bool(xbool));
+			return *this;
+		}
+		constexpr bool operator==(bool xbool) const noexcept
+		{
+			return xll::xltype(*this) == xltypeBool && Bool(*this) == xbool;
+		}
 
 		// xltypeMulti(64)
 		OPER(RW rows, COL columns)
-			: sa(xvec(rows* columns, OPER{}))
+			: sa(xvec(rows * columns, OPER{}))
 		{
 			this->val.array.lparray = std::get<xvec>(sa).data();
-			Multi();
+			this->val.array.rows = rows;
+			this->val.array.columns = columns;
+			this->xltype = xltypeMulti;
 		}
 		OPER& reshape(RW rows, COL columns)
 		{
 			ensure(this->xltype == xltypeMulti && "OPER reshape() not a multi type");
-			ensure(rows * columns == std::get<xvec>(sa).size());
+			ensure(rows * columns == size(*this));
 			this->val.array.rows = rows;
 			this->val.array.columns = columns;
-
+			 
 			return *this;
 		}
 		OPER& resize(RW rows, COL columns)

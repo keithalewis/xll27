@@ -27,7 +27,13 @@ namespace xll {
 		{	// const XCHAR*
 			OPER s(L"str");
 			ensure(xltype(s) == xltypeStr);
+			OPER s2{ s };
+			ensure(s2 == s);
+			s = s2;
+			ensure(!(s2 != s));
 			ensure(Str(s) == L"str");
+			ensure(s == L"str");
+			ensure(!(s != "str"));
 		}
 		{	// const CHAR*
 			OPER s("str");
@@ -60,6 +66,10 @@ namespace xll {
 			ensure(columns(ref) == 2);
 			Ref xref(1, 3, 2, 2);
 			ensure(xref == ref);
+			Ref xref2{ ref };
+			ensure(xref2 == ref);
+			xref = xref2;
+			ensure(!(xref != xref2));
 		}
 		return TRUE;
 	}
