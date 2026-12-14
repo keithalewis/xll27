@@ -81,3 +81,13 @@ require copying data to and from Excel.
 The constructor for the `AddIn` class stores the information needed 
 to register a function with Excel.
 
+## OPER array storage
+
+`OPER` owns its strings and its contiguous `XLOPER12` array elements. Copies
+are deep, and moves transfer ownership. Array indexing returns a non-owning
+element proxy rather than an `OPER&`; the proxy supports assignment and
+comparison and is invalidated when its owning array is destroyed or replaced.
+`row()` similarly returns a borrowed view. Do not change the inherited `val`
+or `xltype` fields directly on an owning `OPER`, because they describe its
+owned storage.
+
