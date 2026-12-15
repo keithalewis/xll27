@@ -2,6 +2,7 @@
 // Copyright (c) KALX, LLC. All rights reserved. No warranty is made.
 
 #include <cassert>
+#include <filesystem>
 #include <stdexcept>
 #include "xll.h"
 #include "xltest.h"
@@ -24,6 +25,8 @@ xlAutoOpen(void)
 		// register add-in functions with Excel
 		// the AddIn class defines a name having all the information needed to register a function with Excel.
 		// GetName ... then register
+		OPER path = Excel(xlGetName);
+		OPER stem(std::filesystem::path(StrView(path)).stem().wstring());
 	}
 	catch (const std::exception& ex) {
 		XLL_ERROR(ex.what());

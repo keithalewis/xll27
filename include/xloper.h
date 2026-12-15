@@ -2,6 +2,7 @@
 // Copyright (c) KALX, LLC. All rights reserved. No warranty is made.
 
 #pragma once
+#include <cmath>
 #include <algorithm>
 #include <compare>
 #include <limits>
@@ -99,15 +100,16 @@ namespace xll {
 	//
 	// xltypeNum(1)
 	//
-	constexpr XLOPER12 Num(double num)
+
+	// Promote double to XLOPER12.
+	constexpr XLOPER12 Num(double num) noexcept
 	{
 		return XLOPER12{ .val{ .num = num }, .xltype = xltypeNum };
 	}
-	static_assert(Num(1.23).xltype == xltypeNum, "Num(double) failed");
-	constexpr double Num(const XLOPER12& x)
+	// Extract double from XLOPER12.
+	constexpr double Num(const XLOPER12& x) noexcept 
 	{
-		ensure(xltype(x) == xltypeNum);
-		return x.val.num;
+		return xltype(x) == xltypeNum ? x.val.num : std::numeric_limits<double>::quiet_NaN();
 	}
 	// Num(1.23) = 2.34 changes value.
 	constexpr double& Num(XLOPER12& x)
@@ -115,21 +117,38 @@ namespace xll {
 		ensure(xltype(x) == xltypeNum);
 		return x.val.num;
 	}
+	constexpr bool operator==(const XLOPER12& x, double num) noexcept
+	{
+		return x == Num(num);
+	}
+#ifdef _DEBUG
+	static_assert(Num(1.23).xltype == xltypeNum, "Num(double) failed");
+	static_assert(Num(1.23).val.num == 1.23, "Num(double) failed");
 	static_assert(Num(Num(1.23)) == 1.23, "Num(XLOPER) failed");
+	static_assert(Num(XLOPER12{ .val{ .num = 1.23 }, .xltype = xltypeNum }) == 1.23, "Num(XLOPER) failed");
+	static_assert(std::isnan(Num(XLOPER12{ .xltype = xltypeNil })), "Num(XLOPER) failed");
+#endif // _DEBUG
 
 	//
 	// xltypeStr(2)
 	// 
-	constexpr std::basic_string_view<XCHAR> Str(const XLOPER12& x)
+
+	// View on underlying string in XLOPER12.
+	constexpr std::basic_string_view<XCHAR> StrView(const XLOPER12& x)
 	{
 		ensure(xltype(x) == xltypeStr);
 		return std::basic_string_view<XCHAR>(x.val.str + 1, x.val.str[0]);
 	}
-	// Promote CHAR's to XCHAR's
+	// Promote CHAR's to XCHAR's and return a wide-character string.
 	constexpr std::basic_string<XCHAR> Str(const std::basic_string_view<CHAR> str)
 	{
 		return std::basic_string<XCHAR>(str.begin(), str.end());
 	}
+	constexpr bool operator==(const XLOPER12& x, const std::basic_string_view<XCHAR> str) noexcept
+	{
+		return StrView(x) == str;
+	}
+
 	// 
 	// xltypeBool(4)
 	//
@@ -142,6 +161,12 @@ namespace xll {
 		ensure(xltype(x) == xltypeBool);
 		return x.val.xbool;
 	}
+#ifdef _DEBUG
+	static_assert(Bool(true).xltype == xltypeBool, "Bool(bool) failed");
+	static_assert(Bool(true).val.xbool == 1, "Bool(bool) failed");
+	static_assert(Bool(false).xltype == xltypeBool, "Bool(bool) failed");
+	static_assert(Bool(false).val.xbool == 0, "Bool(bool) failed");
+#endif // _DEBUG	
 
 	//
 	// xltypeErr(16)
@@ -160,18 +185,18 @@ namespace xll {
 	// ErrNull, ..., ErrNA are constexpr XLOPER12 values for the Excel error types.
 #define XLL_ERR(a, b, c) \
 	constexpr XLOPER12 Err##a { .val = {.err = xlerr##a}, .xltype = xltypeErr };
-
 	XLL_TYPE_ERR(XLL_ERR)
 #undef XLL_ERR
+
 #ifdef _DEBUG
 #define XLL_ERR(a, b, c) \
 	static_assert(Err##a.val.err == xlerr##a); \
 	static_assert(Err##a.xltype == xltypeErr);
-
-		XLL_TYPE_ERR(XLL_ERR)
+	XLL_TYPE_ERR(XLL_ERR)
 #undef XLL_ERR
 #endif // _DEBUG
 
+		// enum Err::Null, ..., Err::NA are the Excel error types.
 #define XLL_ERR(a, b, c)  a = xlerr##a,
 		enum class Err {
 		XLL_TYPE_ERR(XLL_ERR)
@@ -180,6 +205,10 @@ namespace xll {
 
 	constexpr XLOPER12 Missing{ .xltype = xltypeMissing };
 	constexpr XLOPER12 Nil{ .xltype = xltypeNil };
+#ifdef _DEBUG
+	static_assert(Missing.xltype == xltypeMissing, "Missing XLOPER12 failed");
+	static_assert(size(Nil) == 0, "Nil XLOPER12 failed");
+#endif // _DEBUG
 
 	constexpr XLOPER12 Int(int w)
 	{
@@ -195,6 +224,11 @@ namespace xll {
 		ensure(xltype(x) == xltypeInt);
 		return x.val.w;
 	}
+#ifdef _DEBUG
+	static_assert(Int(123).xltype == xltypeInt, "Int(int) failed");
+	static_assert(Int(123).val.w == 123, "Int(int) failed");
+	static_assert(Int(Int(123)) == 123, "Int(XLOPER) failed");
+#endif // _DEBUG
 
 	// Owns strings and actual XLOPER12 arrays through the pointers in its base.
 	class OPER : public XLOPER12 {
@@ -206,15 +240,16 @@ namespace xll {
 			ensure(c == 0 || r <= (std::numeric_limits<size_t>::max)() / c);
 			return r * c;
 		}
+		// Delete Str and Multi arrays.
 		static void clear(XLOPER12& x) noexcept
 		{
 			if (xll::xltype(x) == xltypeStr) {
 				delete[] x.val.str;
 			}
 			else if (xll::xltype(x) == xltypeMulti) {
-				const auto n = static_cast<size_t>(x.val.array.rows) * static_cast<size_t>(x.val.array.columns);
-				for (size_t i = 0; i < n; ++i)
+				for (size_t i = 0; i < xll::size(x); ++i) {
 					clear(x.val.array.lparray[i]);
+				}
 				delete[] x.val.array.lparray;
 			}
 			x = Nil;
@@ -349,11 +384,11 @@ namespace xll {
 		}
 		constexpr bool operator==(const std::basic_string_view<XCHAR> str) const noexcept
 		{
-			return xll::xltype(*this) == xltypeStr && xll::Str(*this) == str;
+			return xll::xltype(*this) == xltypeStr && xll::StrView(*this) == str;
 		}
 		constexpr bool operator==(const XCHAR* str) const noexcept
 		{
-			return xll::xltype(*this) == xltypeStr && xll::Str(*this) == str;
+			return xll::xltype(*this) == xltypeStr && xll::StrView(*this) == str;
 		}
 
 		// Convenience for std::string_view
@@ -373,11 +408,11 @@ namespace xll {
 		}
 		bool operator==(const std::basic_string_view<CHAR> str) const
 		{
-			return xll::xltype(*this) == xltypeStr && xll::Str(*this) == xll::Str(str);
+			return xll::xltype(*this) == xltypeStr && xll::StrView(*this) == xll::Str(str);
 		}
 		bool operator==(const CHAR* str) const
 		{
-			return xll::xltype(*this) == xltypeStr && xll::Str(*this) == xll::Str(str);
+			return xll::xltype(*this) == xltypeStr && xll::StrView(*this) == xll::Str(str);
 		}
 
 		// xltypeBool(4)

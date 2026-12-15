@@ -34,14 +34,14 @@ namespace xll {
 			ensure(s2 == s);
 			s = s2;
 			ensure(!(s2 != s));
-			ensure(Str(s) == L"str");
+			ensure(StrView(s) == L"str");
 			ensure(s == L"str");
 			ensure(!(s != "str"));
 		}
 		{	// const CHAR*
 			OPER s("str");
 			ensure(xltype(s) == xltypeStr);
-			ensure(Str(s) == L"str");
+			ensure(StrView(s) == L"str");
 			ensure(s == "str");
 			ensure(!(s != L"str"));
 		}
@@ -132,7 +132,7 @@ namespace xll {
 		OPER original = Multi(1.23, "hello", true, 4);
 		auto* raw = original.val.array.lparray;
 		ensure(xltype(raw[0]) == xltypeNum && raw[0].val.num == 1.23);
-		ensure(xltype(raw[1]) == xltypeStr && Str(raw[1]) == L"hello");
+		ensure(xltype(raw[1]) == xltypeStr && raw[1] == L"hello");
 		ensure(xltype(raw[2]) == xltypeBool && Bool(raw[2]));
 		ensure(xltype(raw[3]) == xltypeInt && raw[3].val.w == 4);
 
@@ -154,7 +154,7 @@ namespace xll {
 		const auto& nested = nested_copy.val.array.lparray[0];
 		ensure(xltype(nested) == xltypeMulti);
 		ensure(nested.val.array.lparray[0].val.w == 7);
-		ensure(Str(nested.val.array.lparray[1]) == L"nested");
+		ensure(StrView(nested.val.array.lparray[1]) == L"nested");
 		OPER moved(std::move(nested_copy));
 		ensure(nested_copy == Nil);
 		ensure(xltype(moved.val.array.lparray[0]) == xltypeMulti);
