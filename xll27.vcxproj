@@ -171,6 +171,7 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="include\xladdin.h" />
     <ClInclude Include="include\xlbits.h" />
     <ClInclude Include="include\xlref.h" />
     <ClInclude Include="include\xltest.h" />

@@ -171,14 +171,14 @@ namespace xll {
 		XLL_TYPE_ERR(XLL_ERR)
 #undef XLL_ERR
 #endif // _DEBUG
-	
+
 #define XLL_ERR(a, b, c)  a = xlerr##a,
-	enum class Err {
+		enum class Err {
 		XLL_TYPE_ERR(XLL_ERR)
 	};
 #undef XLL_ERR
 
-	constexpr XLOPER12 Missing { .xltype = xltypeMissing };
+	constexpr XLOPER12 Missing{ .xltype = xltypeMissing };
 	constexpr XLOPER12 Nil{ .xltype = xltypeNil };
 
 	constexpr XLOPER12 Int(int w)
@@ -189,7 +189,7 @@ namespace xll {
 	{
 		ensure(xltype(x) == xltypeInt);
 		return x.val.w;
-	}	
+	}
 	constexpr int& Int(XLOPER12& x)
 	{
 		ensure(xltype(x) == xltypeInt);
@@ -219,21 +219,21 @@ namespace xll {
 			}
 			x = Nil;
 		}
-		static void replace(XLOPER12& destination, OPER&& source) noexcept
+		static void replace(XLOPER12& dst, OPER&& src) noexcept
 		{
-			XLOPER12 value = source;
-			static_cast<XLOPER12&>(source) = Nil;
-			clear(destination);
-			destination = value;
+			XLOPER12 value = src;
+			static_cast<XLOPER12&>(src) = Nil;
+			clear(dst);
+			dst = value;
 		}
 		void copy(const XLOPER12& x)
 		{
 			if (xll::xltype(x) == xltypeStr) {
 				ensure(x.val.str != nullptr);
 				const auto n = static_cast<size_t>(x.val.str[0]) + 1;
-				auto text = std::make_unique<XCHAR[]>(n);
-				std::copy_n(x.val.str, n, text.get());
-				val.str = text.release();
+				auto str = std::make_unique<XCHAR[]>(n);
+				std::copy_n(x.val.str, n, str.get());
+				val.str = str.release();
 				xltype = xltypeStr;
 			}
 			else if (xll::xltype(x) == xltypeMulti) {
@@ -241,8 +241,8 @@ namespace xll {
 				ensure(n == 0 || x.val.array.lparray != nullptr);
 				OPER result(x.val.array.rows, x.val.array.columns);
 				for (size_t i = 0; i < n; ++i) {
-					OPER element(x.val.array.lparray[i]);
-					replace(result.val.array.lparray[i], std::move(element));
+					OPER o(x.val.array.lparray[i]);
+					replace(result.val.array.lparray[i], std::move(o));
 				}
 				replace(*this, std::move(result));
 			}
@@ -283,7 +283,9 @@ namespace xll {
 				replace(*this, std::move(o));
 			return *this;
 		}
-		~OPER() { clear(*this); }
+		~OPER() {
+			clear(*this); 
+		}
 
 		OPER(const XLOPER12& x) : OPER()
 		{
@@ -318,7 +320,7 @@ namespace xll {
 		{
 			return xll::xltype(*this) == xltypeNum && Num(*this) == num;
 		}
-		
+
 		// xltypeStr(2)
 		explicit OPER(const std::basic_string_view<XCHAR> str) : OPER()
 		{
@@ -353,13 +355,13 @@ namespace xll {
 		{
 			return xll::xltype(*this) == xltypeStr && xll::Str(*this) == str;
 		}
-		
+
 		// Convenience for std::string_view
 		explicit OPER(const std::basic_string_view<CHAR> str)
-			: OPER { xll::Str(str) }
+			: OPER{ xll::Str(str) }
 		{}
 		explicit OPER(const CHAR* str)
-			: OPER { xll::Str(str) }
+			: OPER{ xll::Str(str) }
 		{}
 		OPER& operator=(const std::basic_string_view<CHAR> str)
 		{
@@ -393,28 +395,36 @@ namespace xll {
 		}
 
 		// Array elements are XLOPER12 objects, so access uses a non-owning proxy.
-		class const_element_reference {
+		class cref_t {
 		protected:
 			const XLOPER12* value;
 		public:
-			explicit const_element_reference(const XLOPER12& x) noexcept : value(&x) {}
-			operator const XLOPER12&() const noexcept { return *value; }
+			explicit cref_t(const XLOPER12& x) noexcept 
+				: value(&x) 
+			{}
+			operator const XLOPER12& () const noexcept 
+			{ 
+				return *value; 
+			}
 			template<class T> bool operator==(const T& other) const
 			{
 				return OPER(*value) == other;
 			}
 		};
-		class element_reference : public const_element_reference {
-			XLOPER12* target() const noexcept { return const_cast<XLOPER12*>(value); }
+		class ref_t : public cref_t {
+			XLOPER12* target() const noexcept 
+			{ 
+				return const_cast<XLOPER12*>(value); 
+			}
 		public:
-			explicit element_reference(XLOPER12& x) noexcept : const_element_reference(x) {}
-			element_reference& operator=(const element_reference& other)
+			explicit ref_t(XLOPER12& x) noexcept : cref_t(x) {}
+			ref_t& operator=(const ref_t& other)
 			{
 				OPER copy(static_cast<const XLOPER12&>(other));
 				replace(*target(), std::move(copy));
 				return *this;
 			}
-			template<class T> element_reference& operator=(const T& other)
+			template<class T> ref_t& operator=(const T& other)
 			{
 				OPER copy(other);
 				replace(*target(), std::move(copy));
@@ -422,7 +432,8 @@ namespace xll {
 			}
 		};
 
-		OPER(RW rows, COL columns) : OPER()
+		OPER(RW rows, COL columns) 
+			: OPER()
 		{
 			const auto n = count(rows, columns);
 			auto elements = std::make_unique<XLOPER12[]>(n);
@@ -433,26 +444,27 @@ namespace xll {
 			xltype = xltypeMulti;
 		}
 
-		element_reference operator[](size_t index)
+		ref_t operator[](size_t index)
 		{
 			ensure(xll::xltype(*this) == xltypeMulti && index < size(*this));
-			return element_reference(val.array.lparray[index]);
+			return ref_t(val.array.lparray[index]);
 		}
-		const_element_reference operator[](size_t index) const
+		cref_t operator[](size_t index) const
 		{
 			ensure(xll::xltype(*this) == xltypeMulti && index < size(*this));
-			return const_element_reference(val.array.lparray[index]);
+			return cref_t(val.array.lparray[index]);
 		}
-		element_reference operator()(RW row, COL col)
+		ref_t operator()(RW row, COL col)
 		{
 			ensure(xll::xltype(*this) == xltypeMulti && row >= 0 && col >= 0 && row < rows(*this) && col < columns(*this));
 			return (*this)[static_cast<size_t>(row) * static_cast<size_t>(columns(*this)) + static_cast<size_t>(col)];
 		}
-		const_element_reference operator()(RW row, COL col) const
+		cref_t operator()(RW row, COL col) const
 		{
 			ensure(xll::xltype(*this) == xltypeMulti && row >= 0 && col >= 0 && row < rows(*this) && col < columns(*this));
 			return (*this)[static_cast<size_t>(row) * static_cast<size_t>(columns(*this)) + static_cast<size_t>(col)];
 		}
+
 		OPER& reshape(RW rows, COL columns)
 		{
 			ensure(xll::xltype(*this) == xltypeMulti && "OPER reshape() not a multi type");
@@ -461,6 +473,27 @@ namespace xll {
 			val.array.columns = columns;
 			return *this;
 		}
+		OPER& resize(RW rows, COL columns)
+		{
+			OPER m(rows, columns);
+
+			if (xll::xltype(*this) == xltypeMulti) {
+				const auto _r = std::min(rows, xll::rows(*this));
+				const auto _c = std::min(columns, xll::columns(*this));
+
+				for (RW r = 0; r < _r; ++r) {
+					for (COL c = 0; c < _c; ++c) {
+						m(r, c) = (*this)(r, c);
+					}
+				}
+			}
+			else if (xll::size(m) != 0) {
+				m[0] = *this;
+			}
+
+			return *this = std::move(m);
+		}
+		
 		// The returned row borrows storage and is invalidated when this value changes.
 		const XLOPER12 row(RW r) const
 		{
@@ -497,9 +530,9 @@ namespace xll {
 		o[0] = t;
 		return o;
 	}
-	
+
 	// One row multi of ts.
-	template<class T,class ...Ts>
+	template<class T, class ...Ts>
 	inline OPER Multi(const T& t, const Ts&... ts)
 	{
 		OPER o(1, sizeof...(ts) + 1);
@@ -508,6 +541,5 @@ namespace xll {
 		((o[i++] = ts), ...);
 		return o;
 	}
-	
 
 } // namespace xll

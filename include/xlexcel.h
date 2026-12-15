@@ -19,19 +19,9 @@ namespace xll {
 		}
 		int ret = ::Excel12v(fn, &res, static_cast<int>(pxs.size()), pxs.data());
 		ensure(ret == xlretSuccess && "Excel12v return failed");
-		struct result_guard {
-			XLOPER12& value;
-			bool active;
-			~result_guard()
-			{
-				if (active && Excel12(xlFree, nullptr, 1, &value) != xlretSuccess)
-					XLL_ERROR("Excel12 xlFree failed during result cleanup");
-			}
-		} guard{ res, !is_scalar(res) };
 		OPER o(res);
-		if (guard.active) {
+		if (!is_scalar(res) && xll::size(res) != 0) {
 			ret = Excel12(xlFree, nullptr, 1, &res);
-			guard.active = false;
 			ensure(ret == xlretSuccess && "Excel12 xlFree failed");
 		}
 
