@@ -1,5 +1,7 @@
 # xll27
 
+TODO: Move to xlladdins. Create VSIX template.
+
 A modern C++ library using the ancient 
 [Excel C API](https://learn.microsoft.com/en-us/office/client-developer/excel/developing-excel-xlls) 
 that makes it easy to call C, C++, and Fortran from Excel.
