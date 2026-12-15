@@ -351,6 +351,7 @@ namespace xll {
 			set_scalar(Num(num));
 			return *this;
 		}
+
 		constexpr bool operator==(double num) const noexcept
 		{
 			return xll::xltype(*this) == xltypeNum && Num(*this) == num;
