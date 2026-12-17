@@ -2,6 +2,6 @@
 <Project ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <LocalDebuggerCommandArgumentsHistory>"" /p "C:\Users\kal\source\repos\xlladdins\xll27\template\"|"" /p "C:\Users\keith\source\repos\keithalewis\xll27\template\"|</LocalDebuggerCommandArgumentsHistory>
+    <LocalDebuggerCommandArgumentsHistory>"" /p "C:\Users\kal\source\repos\xlladdins\xll27\template\"|</LocalDebuggerCommandArgumentsHistory>
   </PropertyGroup>
 </Project>
