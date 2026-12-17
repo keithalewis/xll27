@@ -3,3 +3,4 @@
 
 #pragma once
 #include "xlexcel.h"
+#include "xlexport.h"

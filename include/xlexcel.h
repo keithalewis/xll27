@@ -19,6 +19,7 @@ namespace xll {
 		}
 		int ret = ::Excel12v(fn, &res, static_cast<int>(pxs.size()), pxs.data());
 		ensure(ret == xlretSuccess && "Excel12v return failed");
+
 		OPER o(res);
 		if (!is_scalar(res) && xll::size(res) != 0) {
 			ret = Excel12(xlFree, nullptr, 1, &res);

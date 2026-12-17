@@ -11,14 +11,14 @@ it possible to call C from Python. His prior work at CWI on
 [ABC](https://homepages.cwi.nl/~steven/abc/programmers/handbook.html)
 did not have this option to make it more performant.		
 
-He made sure his Python C API allowed passing pointers to an array of `double`s 
-without copying data. 
+He made sure his Python C API allowed passing pointers to 
+an array of `double`s without copying data. 
 Here is the code for calling the Cholesky decompostion from 
 [numpy](https://github.com/numpy/numpy/blob/4ff27bbc1379eddd8e9a75f5d8ae35bf3388a570/numpy/linalg/umath_linalg.cpp#L2043)
 
 One reason for the unpopularity of the
 [Excel C SDK](https://learn.microsoft.com/en-us/office/client-developer/excel/developing-excel-xlls)
-is that it is also a C API that is non-trivial to call. 
+is that it is a C API that is non-trivial to call. 
 The `xll27` library rectifies this.
 
 Here is how use it to call the Cholesky decomposition:
@@ -41,7 +41,7 @@ FP12* WINAPI xll_potrf(FP12* pa, BOOL fill)
 {
 #pragma XLLEXPORT
 	try {
-		ensure(pa->rows == pa->columns(__FUNCTION__ ": array must be square."));
+		ensure(pa->rows == pa->columns || !__FUNCTION__ ": array must be square."));
 
 		lapack_int n = pa->rows;
 		lapack_int info;
@@ -74,9 +74,9 @@ typedef struct _FP12
 } FP12;
 ```
 It is the key to high performance numerical algoithms 
-because it allows passing a pointer an the array of 
+because it allows passing a pointer to the array of 
 `double`s without copying data. All other Excel addins
-require copying data to and from Excel.
+require marshalling data to and from Excel.
 
 ## AddIn
 

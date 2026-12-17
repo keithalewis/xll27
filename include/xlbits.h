@@ -1,10 +1,13 @@
 // xlbits.h - Excel bit manipulation functions
+// Copyright (c) KALX, LLC. All rights reserved. No warranty made.
 #pragma once
 #include "xltraits.h"
 
 namespace xll {
 
 	// XLOPER memory management flags. 
+	// Use xlbitXLFree for memory allocated by Excel, 
+	// and xlbitDLLFree for memory allocated by the DLL.
 	// https://learn.microsoft.com/en-us/office/client-developer/excel/memory-management-in-excel
 	constexpr WORD xlbitFree = xlbitXLFree | xlbitDLLFree;
 

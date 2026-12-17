@@ -144,6 +144,10 @@
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
+    <Lib>
+      <SubSystem>Windows</SubSystem>
+      <AdditionalDependencies>lib\xlcall32.lib</AdditionalDependencies>
+    </Lib>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
@@ -172,10 +176,17 @@
     <Manifest>
       <EnableSegmentHeap>true</EnableSegmentHeap>
     </Manifest>
+    <Lib>
+      <SubSystem>Windows</SubSystem>
+      <AdditionalDependencies>lib\xlcall32.lib</AdditionalDependencies>
+    </Lib>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="include\xladdin.h" />
+    <ClInclude Include="include\xlauto.h" />
     <ClInclude Include="include\xlbits.h" />
+    <ClInclude Include="include\xlexport.h" />
+    <ClInclude Include="include\xlon.h" />
     <ClInclude Include="include\xlref.h" />
     <ClInclude Include="include\xltest.h" />
     <ClInclude Include="include\fp.h">

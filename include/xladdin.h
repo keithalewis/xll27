@@ -1,4 +1,5 @@
 // xladdin.h - Specify an Excel add-in function or command to be registered.
+// Copyright (c) KALX, LLC. All rights reserved. No warranty made.
 #pragma once
 #include "xlexcel.h"
 
