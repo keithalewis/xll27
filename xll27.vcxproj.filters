@@ -54,6 +54,12 @@
     <ClInclude Include="include\xlon.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="include\xlargs.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\fms_error.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="README.md" />

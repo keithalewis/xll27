@@ -185,7 +185,9 @@
     </Lib>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="include\fms_error.h" />
     <ClInclude Include="include\xladdin.h" />
+    <ClInclude Include="include\xlargs.h" />
     <ClInclude Include="include\xlauto.h" />
     <ClInclude Include="include\xlbits.h" />
     <ClInclude Include="include\xlexport.h" />

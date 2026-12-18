@@ -10,12 +10,9 @@
 #include <concepts>
 #include <stdexcept>
 #include <type_traits>
+#include "fms_error.h"
 
-// TODO: fix to return more info
-#define XLL_HASH_(x) #x
-#define XLL_HASH(x) XLL_HASH_(x)
-#define ensure(x) if (!(x)) { \
-	throw std::runtime_error(__FILE__ ": line: " XLL_HASH(__LINE__) ": failed: " #x); }
+#define ensure(x) if (!(x)) { throw fms::error(#x); }
 
 // TODO: use Cancel to turn off errors.
 // XLL_ERROR(Str(OPER))
