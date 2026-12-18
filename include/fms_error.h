@@ -1,6 +1,9 @@
 // fms_error.h - error reporting
 // Copyright (c) KALX, LLC. All rights reserved. No warranty is made.
 #pragma once
+#pragma push_macro("near")
+#undef near
+
 #include <exception>
 #include <format>
 #include <source_location>
@@ -15,13 +18,12 @@ namespace fms {
 	public:
 		// file: <file>
 		// line: <line>
-		// column: <column>
 		//[func: <func>]
 		// mesg: <mesg>
-		error(const std::string_view& mesg, const std::source_location& loc = std::source_location::current())
+		error(std::string_view mesg, const std::source_location& loc = std::source_location::current())
 			: message{ std::format(
-				"file: {}\nline: {}\ncolumns {}", 
-				loc.file_name(), loc.line(), loc.column()) }
+				"file: {}\nline: {}", 
+				loc.file_name(), loc.line()) }
 		{
 			if (loc.function_name()) {
 				message.append("\nfunc: ").append(loc.function_name());
@@ -55,5 +57,5 @@ namespace fms {
 		}
 
 	};
-
+#pragma pop_macro("near")
 } // namespace fms

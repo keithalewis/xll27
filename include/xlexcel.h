@@ -7,7 +7,7 @@
 #include "xloper.h"
 
 // https://learn.microsoft.com/en-us/office/client-developer/excel/calling-into-excel-from-the-dll-or-xll#return-values 
-// xlretX, description
+// xlretXXX, description
 #define XLL_RET_TYPE(X)                                                      \
 	X(Success,                "success")                                \
 	X(Abort,                  "macro halted")                           \
@@ -43,7 +43,7 @@ namespace xll {
 		}
 		int ret = ::Excel12v(fn, &res, static_cast<int>(pxs.size()), pxs.data());
 		if (ret != xlretSuccess) {
-			throw std::runtime_error(xlret_description(ret));
+			throw fms::error(xlret_description(ret));
 		}
 
 		try {
@@ -53,7 +53,7 @@ namespace xll {
 			if (!is_scalar(res) && xll::size(res) != 0) {
 				ret = Excel12(xlFree, nullptr, 1, &res);
 				if (ret != xlretSuccess) {
-					throw std::runtime_error(xlret_description(ret));
+					throw fms::error(xlret_description(ret));
 				}
 			}
 			throw;
@@ -62,14 +62,15 @@ namespace xll {
 			if (!is_scalar(res) && xll::size(res) != 0) {
 				ret = Excel12(xlFree, nullptr, 1, &res);
 				if (ret != xlretSuccess) {
-					throw std::runtime_error(xlret_description(ret));
+					throw fms::error(xlret_description(ret));
 				}
 			}
+			throw;
 		}
 		if (!is_scalar(res) && xll::size(res) != 0) {
 			ret = Excel12(xlFree, nullptr, 1, &res);
 			if (ret != xlretSuccess) {
-				throw std::runtime_error(xlret_description(ret));
+				throw fms::error(xlret_description(ret));
 			}
 		}
 

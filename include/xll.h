@@ -3,7 +3,7 @@
 #pragma once
 #include <map>
 #include <vector>
-#include "xlexcel.h"
+#include "xladdin.h"
 #include "xlexport.h"
 #include "xlauto.h"
 
