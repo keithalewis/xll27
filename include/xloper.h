@@ -106,10 +106,26 @@ namespace xll {
 	{
 		return XLOPER12{ .val{ .num = num }, .xltype = xltypeNum };
 	}
-	// Extract double from XLOPER12.
-	constexpr double Num(const XLOPER12& x) noexcept 
+	// Extract double/bool/int from XLOPER12.
+	constexpr double Num(const XLOPER12& x) noexcept
 	{
-		return xltype(x) == xltypeNum ? x.val.num : std::numeric_limits<double>::quiet_NaN();
+		double num;
+
+		switch (xltype(x)) {
+		case xltypeNum:
+			num = x.val.num;
+			break;
+		case xltypeInt:
+			num = static_cast<double>(x.val.w);
+			break;
+		case xltypeBool:
+			num = static_cast<double>(x.val.xbool);
+			break;
+		default:
+			num = std::numeric_limits<double>::quiet_NaN();
+		}
+
+		return num;
 	}
 	// Num(1.23) = 2.34 changes value.
 	constexpr double& Num(XLOPER12& x)
@@ -192,7 +208,7 @@ namespace xll {
 #define XLL_ERR(a, b, c) \
 	static_assert(Err##a.val.err == xlerr##a); \
 	static_assert(Err##a.xltype == xltypeErr);
-	XLL_TYPE_ERR(XLL_ERR)
+		XLL_TYPE_ERR(XLL_ERR)
 #undef XLL_ERR
 #endif // _DEBUG
 
@@ -203,8 +219,8 @@ namespace xll {
 	};
 #undef XLL_ERR
 
-	constexpr XLOPER12 Missing{ .xltype = xltypeMissing };
-	constexpr XLOPER12 Nil{ .xltype = xltypeNil };
+	constexpr XLOPER12 Missing{ .val{ .w = 0 }, .xltype = xltypeMissing };
+	constexpr XLOPER12 Nil{ .val{ .w = 0 },  .xltype = xltypeNil };
 #ifdef _DEBUG
 	static_assert(Missing.xltype == xltypeMissing, "Missing XLOPER12 failed");
 	static_assert(size(Nil) == 0, "Nil XLOPER12 failed");
@@ -319,7 +335,7 @@ namespace xll {
 			return *this;
 		}
 		~OPER() {
-			clear(*this); 
+			clear(*this);
 		}
 
 		OPER(const XLOPER12& x) : OPER()
@@ -435,12 +451,12 @@ namespace xll {
 		protected:
 			const XLOPER12* value;
 		public:
-			explicit cref_t(const XLOPER12& x) noexcept 
-				: value(&x) 
+			explicit cref_t(const XLOPER12& x) noexcept
+				: value(&x)
 			{}
-			operator const XLOPER12& () const noexcept 
-			{ 
-				return *value; 
+			operator const XLOPER12& () const noexcept
+			{
+				return *value;
 			}
 			template<class T> bool operator==(const T& other) const
 			{
@@ -448,9 +464,9 @@ namespace xll {
 			}
 		};
 		class ref_t : public cref_t {
-			XLOPER12* target() const noexcept 
-			{ 
-				return const_cast<XLOPER12*>(value); 
+			XLOPER12* target() const noexcept
+			{
+				return const_cast<XLOPER12*>(value);
 			}
 		public:
 			explicit ref_t(XLOPER12& x) noexcept : cref_t(x) {}
@@ -468,7 +484,7 @@ namespace xll {
 			}
 		};
 
-		OPER(RW rows, COL columns) 
+		OPER(RW rows, COL columns)
 			: OPER()
 		{
 			const auto n = count(rows, columns);
@@ -529,7 +545,7 @@ namespace xll {
 
 			return *this = std::move(m);
 		}
-		
+
 		// The returned row borrows storage and is invalidated when this value changes.
 		const XLOPER12 row(RW r) const
 		{

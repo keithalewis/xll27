@@ -11,7 +11,7 @@
 #include <stdexcept>
 #include <type_traits>
 
-// TODO: fix to retrun more info
+// TODO: fix to return more info
 #define XLL_HASH_(x) #x
 #define XLL_HASH(x) XLL_HASH_(x)
 #define ensure(x) if (!(x)) { \

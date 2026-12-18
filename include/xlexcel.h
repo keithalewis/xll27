@@ -11,6 +11,7 @@ namespace xll {
 	// Add a layer of pointer indirection for the Excel12v function.
 	inline OPER Excelv(int fn, std::span<OPER> xs)
 	{
+		OPER o;
 		XLOPER12 res;
 
 		std::vector<LPXLOPER12> pxs(xs.size());
@@ -20,7 +21,23 @@ namespace xll {
 		int ret = ::Excel12v(fn, &res, static_cast<int>(pxs.size()), pxs.data());
 		ensure(ret == xlretSuccess && "Excel12v return failed");
 
-		OPER o(res);
+		try {
+			o = res;
+		}
+		catch (const std::exception&) {
+			if (!is_scalar(res) && xll::size(res) != 0) {
+				ret = Excel12(xlFree, nullptr, 1, &res);
+				ensure(ret == xlretSuccess && "Excel12 xlFree failed");
+			}
+			throw;
+		}
+		catch (...) {
+			if (!is_scalar(res) && xll::size(res) != 0) {
+				ret = Excel12(xlFree, nullptr, 1, &res);
+				ensure(ret == xlretSuccess && "Excel12 xlFree failed");
+			}
+			throw std::runtime_error("Unknown error occurred");
+		}
 		if (!is_scalar(res) && xll::size(res) != 0) {
 			ret = Excel12(xlFree, nullptr, 1, &res);
 			ensure(ret == xlretSuccess && "Excel12 xlFree failed");
