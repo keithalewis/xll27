@@ -48,7 +48,7 @@ namespace xll {
 	constexpr double& Num(XLOPER12& x)
 	{
 		ensure(xltype(x) == xltypeNum);
-		return Num(x);
+		return x.val.num;
 	}
 #ifdef _DEBUG
 	static_assert(Num(1.23).xltype == xltypeNum, "Num(double) failed");
@@ -458,6 +458,10 @@ namespace xll {
 		{
 			set_scalar(Bool(xbool));
 			return *this;
+		}
+		constexpr bool operator==(bool xbool) const noexcept
+		{
+			return xll::xltype(*this) == xltypeBool && Bool(*this) == xbool;
 		}
 
 		// Array elements are XLOPER12 objects, so access uses a non-owning proxy.
