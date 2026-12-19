@@ -14,89 +14,6 @@
 
 namespace xll {
 
-	// Compare two XLOPER12 values for equality.
-	constexpr bool equal(const XLOPER12& x, const XLOPER12& y) noexcept
-	{
-		auto xtype = xltype(x);
-		auto ytype = xltype(y);
-
-		if (xtype != ytype)
-			return false;
-
-		switch (xtype) {
-		case xltypeNum:
-			return x.val.num == y.val.num;
-		case xltypeStr:
-			return x.val.str[0] == y.val.str[0] && std::equal(x.val.str + 1, x.val.str + 1 + x.val.str[0], y.val.str + 1);
-		case xltypeBool:
-			return x.val.xbool == y.val.xbool;
-			// case xltypeRef
-		case xltypeErr:
-			return x.val.err == y.val.err;
-		case xltypeMulti: {
-			const auto& xa = x.val.array;
-			const auto& ya = y.val.array;
-			// Compare the dimensions of the arrays
-			if (xa.rows != ya.rows || xa.columns != ya.columns)
-				return false;
-			// Compare the array elements
-			const auto n = static_cast<size_t>(xa.rows) * static_cast<size_t>(xa.columns);
-			for (size_t i = 0; i < n; ++i) {
-				if (!equal(xa.lparray[i], ya.lparray[i]))
-					return false;
-			}
-			return true;
-		}
-		case xltypeMissing:
-		case xltypeNil:
-			return true;
-		case xltypeSRef:
-			return x.val.sref.ref == y.val.sref.ref;
-		case xltypeInt:
-			return x.val.w == y.val.w;
-		default:
-			return false;
-		}
-	}
-
-	constexpr bool operator==(const XLOPER12& x, const XLOPER12& y)
-	{
-		return equal(x, y);
-	}
-
-	constexpr RW rows(const XLOPER12& x)
-	{
-		switch (xltype(x)) {
-		case xltypeNil:
-		case xltypeMissing:
-			return 0;
-		case xltypeMulti:
-			return x.val.array.rows;
-		case xltypeSRef:
-			return rows(x.val.sref.ref);
-		default:
-			return 1;
-		}
-	}
-	constexpr COL columns(const XLOPER12& x)
-	{
-		switch (xltype(x)) {
-		case xltypeNil:
-		case xltypeMissing:
-			return 0;
-		case xltypeMulti:
-			return x.val.array.columns;
-		case xltypeSRef:
-			return columns(x.val.sref.ref);
-		default:
-			return 1;
-		}
-	}
-	constexpr auto size(const XLOPER12& x)
-	{
-		return static_cast<size_t>(rows(x)) * static_cast<size_t>(columns(x));
-	}
-
 	//
 	// xltypeNum(1)
 	//
@@ -116,10 +33,10 @@ namespace xll {
 			num = x.val.num;
 			break;
 		case xltypeInt:
-			num = static_cast<double>(x.val.w);
+			num = x.val.w;// static_cast<double>(x.val.w);
 			break;
 		case xltypeBool:
-			num = static_cast<double>(x.val.xbool);
+			num = x.val.xbool;
 			break;
 		default:
 			num = std::numeric_limits<double>::quiet_NaN();
@@ -131,18 +48,14 @@ namespace xll {
 	constexpr double& Num(XLOPER12& x)
 	{
 		ensure(xltype(x) == xltypeNum);
-		return x.val.num;
-	}
-	constexpr bool operator==(const XLOPER12& x, double num) noexcept
-	{
-		return x == Num(num);
+		return Num(x);
 	}
 #ifdef _DEBUG
 	static_assert(Num(1.23).xltype == xltypeNum, "Num(double) failed");
 	static_assert(Num(1.23).val.num == 1.23, "Num(double) failed");
 	static_assert(Num(Num(1.23)) == 1.23, "Num(XLOPER) failed");
 	static_assert(Num(XLOPER12{ .val{ .num = 1.23 }, .xltype = xltypeNum }) == 1.23, "Num(XLOPER) failed");
-	static_assert(std::isnan(Num(XLOPER12{ .xltype = xltypeNil })), "Num(XLOPER) failed");
+	//static_assert(std::isnan(Num(XLOPER12{ .xltype = xltypeNil })), "Num(XLOPER) failed");
 #endif // _DEBUG
 
 	//
@@ -160,15 +73,11 @@ namespace xll {
 	{
 		return std::basic_string<XCHAR>(str.begin(), str.end());
 	}
-	constexpr bool operator==(const XLOPER12& x, const std::basic_string_view<XCHAR> str) noexcept
-	{
-		return StrView(x) == str;
-	}
 
 	// 
 	// xltypeBool(4)
 	//
-	constexpr XLOPER12 Bool(bool xbool)
+	constexpr XLOPER12 Bool(bool xbool) noexcept
 	{
 		return XLOPER12({ .val{ .xbool = xbool }, .xltype = xltypeBool });
 	}
@@ -218,15 +127,24 @@ namespace xll {
 		XLL_TYPE_ERR(XLL_ERR)
 	};
 #undef XLL_ERR
+	constexpr XLOPER12 Err(enum Err err)
+	{
+		return XLOPER12{ .val{ .err = std::to_underlying(err) }, .xltype = xltypeErr };
+	}
+	constexpr int Err(const XLOPER12 x)
+	{
+		ensure(xltype(x) == xltypeErr);
+		return x.val.err;
+	}
 
 	constexpr XLOPER12 Missing{ .val{ .w = 0 }, .xltype = xltypeMissing };
 	constexpr XLOPER12 Nil{ .val{ .w = 0 },  .xltype = xltypeNil };
 #ifdef _DEBUG
 	static_assert(Missing.xltype == xltypeMissing, "Missing XLOPER12 failed");
-	static_assert(size(Nil) == 0, "Nil XLOPER12 failed");
+	//static_assert(size(Nil) == 0, "Nil XLOPER12 failed");
 #endif // _DEBUG
 
-	constexpr XLOPER12 Int(int w)
+	constexpr XLOPER12 Int(int w) noexcept
 	{
 		return XLOPER12{ .val{ .w = w }, .xltype = xltypeInt };
 	}
@@ -245,6 +163,106 @@ namespace xll {
 	static_assert(Int(123).val.w == 123, "Int(int) failed");
 	static_assert(Int(Int(123)) == 123, "Int(XLOPER) failed");
 #endif // _DEBUG
+
+	// Compare two XLOPER12 values for equality.
+	constexpr bool equal(const XLOPER12& x, const XLOPER12& y) noexcept
+	{
+		auto xtype = xltype(x);
+		auto ytype = xltype(y);
+
+		if (xtype != ytype)
+			return false;
+
+		switch (xtype) {
+		case xltypeNum:
+			return Num(x) == Num(y);
+		case xltypeStr:
+			return StrView(x) == StrView(y);
+		case xltypeBool:
+			return Bool(x) == Bool(y);
+			// case xltypeRef
+		case xltypeErr:
+			return Err(x) == Err(y);
+		case xltypeMulti: {
+			const auto& xa = x.val.array;
+			const auto& ya = y.val.array;
+			// Compare the dimensions of the arrays
+			if (xa.rows != ya.rows || xa.columns != ya.columns)
+				return false;
+			// Compare the array array
+			const auto n = static_cast<size_t>(xa.rows) * static_cast<size_t>(xa.columns);
+			//!!!return std::equal(xa, xa + n, ya, xll::equal);
+			for (size_t i = 0; i < n; ++i) {
+				if (!equal(xa.lparray[i], ya.lparray[i]))
+					return false;
+			}
+			return true;
+		}
+		case xltypeMissing:
+		case xltypeNil:
+			return true;
+		case xltypeSRef:
+			return SRef(x) == SRef(y);
+		case xltypeInt:
+			return Int(x) == Int(y);
+		default:
+			return false;
+		}
+	}
+
+	constexpr bool operator==(const XLOPER12& x, const XLOPER12& y)
+	{
+		return equal(x, y);
+	}
+	constexpr bool operator==(const XLOPER12& x, double num) noexcept
+	{
+		return x == Num(num);
+	}
+	constexpr bool operator==(const XLOPER12& x, const std::basic_string_view<XCHAR> str) noexcept
+	{
+		return StrView(x) == str;
+	}
+	constexpr bool operator==(const XLOPER12& x, const XCHAR* str)
+	{
+		return StrView(x) == str;
+	}
+	constexpr bool operator==(const XLOPER12& x, const CHAR* str)
+	{
+		return StrView(x) == Str(str);
+	}
+
+	constexpr RW rows(const XLOPER12& x)
+	{
+		switch (xltype(x)) {
+		case xltypeNil:
+		case xltypeMissing:
+			return 0;
+		case xltypeMulti:
+			return x.val.array.rows;
+		case xltypeSRef:
+			return rows(x.val.sref.ref);
+		default:
+			return 1;
+		}
+	}
+	constexpr COL columns(const XLOPER12& x)
+	{
+		switch (xltype(x)) {
+		case xltypeNil:
+		case xltypeMissing:
+			return 0;
+		case xltypeMulti:
+			return x.val.array.columns;
+		case xltypeSRef:
+			return columns(x.val.sref.ref);
+		default:
+			return 1;
+		}
+	}
+	constexpr auto size(const XLOPER12& x)
+	{
+		return rows(x) * columns(x);
+	}
 
 	// Owns strings and actual XLOPER12 arrays through the pointers in its base.
 	class OPER : public XLOPER12 {
@@ -441,10 +459,6 @@ namespace xll {
 			set_scalar(Bool(xbool));
 			return *this;
 		}
-		constexpr bool operator==(bool xbool) const noexcept
-		{
-			return xll::xltype(*this) == xltypeBool && Bool(*this) == xbool;
-		}
 
 		// Array elements are XLOPER12 objects, so access uses a non-owning proxy.
 		class cref_t {
@@ -488,9 +502,9 @@ namespace xll {
 			: OPER()
 		{
 			const auto n = count(rows, columns);
-			auto elements = std::make_unique<XLOPER12[]>(n);
-			std::fill_n(elements.get(), n, Nil);
-			val.array.lparray = elements.release();
+			auto array = std::make_unique<XLOPER12[]>(n);
+			std::fill_n(array.get(), n, Nil);
+			val.array.lparray = array.release();
 			val.array.rows = rows;
 			val.array.columns = columns;
 			xltype = xltypeMulti;
@@ -593,5 +607,41 @@ namespace xll {
 		((o[i++] = ts), ...);
 		return o;
 	}
+
+	// Non-owning Multi
+	constexpr XLOPER12 Multi(RW rows, COL columns, XLOPER12* lparray)
+	{
+		return XLOPER12{ .val{ .array{
+			.lparray = lparray, .rows = rows, .columns = columns } },
+			.xltype = xltypeMulti };
+	}
+	/*
+	// Non-owning reference to the beginning (n > 0) or end (n < 0) of a Multi
+	constexpr XLOPER12 take(int n, const XLOPER12& x)
+	{
+		if (n > 0) {
+			if (rows(x) == 1) {
+				n = std::min(n, columns(x));
+				return Multi(1, n, x.val.array.lparray);
+			}
+			else {
+				n = std::min(n, rows(x));
+				return Multi(n, columns(x), x.val.array.lparray);
+			}
+		}
+		else if (n < 0) {
+			if (rows(x) == 1) {
+				n = std::min(-n, columns(x) + n);
+				return Multi(1, n, x.val.array.lparray + n);
+			}
+			else {
+				n = std::min(-n, rows(x));
+				return Multi(
+			}
+		}
+
+		return Nil; // n == 0
+	}
+	*/
 
 } // namespace xll

@@ -2,8 +2,6 @@
 <Project ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-    <LocalDebuggerCommandArgumentsHistory>"C:\Users\kal\source\repos\xlladdins\xll27\x64\Debug\template.xll"|"C:\Users\keith\source\repos\keithalewis\xll27\x64\Debug\template.xll"|"" /p "C:\Users\kal\source\repos\xlladdins\xll27\template\"|</LocalDebuggerCommandArgumentsHistory>
-    <LocalDebuggerCommandArguments>"$(TargetPath)"</LocalDebuggerCommandArguments>
-    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
+    <LocalDebuggerCommandArgumentsHistory>"C:\Users\kal\source\repos\xlladdins\xll27\x64\Debug\template.xll"|"" /p "C:\Users\kal\source\repos\xlladdins\xll27\template\"|"C:\Users\keith\source\repos\keithalewis\xll27\x64\Debug\template.xll"|"" /p "C:\Users\keith\source\repos\keithalewis\xll27\template\"|</LocalDebuggerCommandArgumentsHistory>
   </PropertyGroup>
 </Project>

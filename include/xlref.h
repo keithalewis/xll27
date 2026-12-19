@@ -51,9 +51,14 @@ namespace xll {
 #endif // _DEBUG
 
 	// Promote XLREF12 to XLOPER12.
-	constexpr XLOPER12 XRef(const XLREF12& ref)
+	constexpr XLOPER12 SRef(const XLREF12& ref)
 	{
 		return XLOPER12{ .val{ .sref = { .ref = ref } }, .xltype = xltypeSRef };
+	}
+	constexpr XLREF12 SRef(const XLOPER12& x)
+	{
+		// ensure(xltype(x) == xltypeSRef);
+		return x.val.sref.ref;
 	}
 
 } // namespace xll

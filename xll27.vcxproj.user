@@ -4,7 +4,7 @@
     <LocalDebuggerCommand>$(registry:HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\excel.exe)</LocalDebuggerCommand>
     <LocalDebuggerCommandArguments>"$(TargetPath)" /p "$(ProjectDir)"</LocalDebuggerCommandArguments>
     <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
-    <LocalDebuggerCommandArgumentsHistory>"C:\Users\kal\source\repos\xlladdins\xll27\x64\Debug\xll27.xll" /p "C:\Users\kal\source\repos\xlladdins\xll27\"|"C:\Users\keith\source\repos\keithalewis\xll27\x64\Debug\xll27.xll" /p "C:\Users\keith\source\repos\keithalewis\xll27\"|"C:\Users\keith\source\repos\keithalewis\xll27\x64\Debug\xll.lib" /p "C:\Users\keith\source\repos\keithalewis\xll27\"|"C:\Users\kal\source\repos\xlladdins\xll27\x64\Debug\xll.lib" /p "C:\Users\kal\source\repos\xlladdins\xll27\"|</LocalDebuggerCommandArgumentsHistory>
+    <LocalDebuggerCommandArgumentsHistory>"C:\Users\kal\source\repos\xlladdins\xll27\x64\Debug\xll27.xll" /p "C:\Users\kal\source\repos\xlladdins\xll27\"|"C:\Users\keith\source\repos\keithalewis\xll27\x64\Debug\xll27.xll" /p "C:\Users\keith\source\repos\keithalewis\xll27\"|"C:\Users\kal\source\repos\xlladdins\xll27\x64\Debug\xll.lib" /p "C:\Users\kal\source\repos\xlladdins\xll27\"|"C:\Users\keith\source\repos\keithalewis\xll27\x64\Debug\xll.lib" /p "C:\Users\keith\source\repos\keithalewis\xll27\"|</LocalDebuggerCommandArgumentsHistory>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <LocalDebuggerCommand>$(registry:HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\excel.exe)</LocalDebuggerCommand>
